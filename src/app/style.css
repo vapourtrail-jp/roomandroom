@@ -1244,12 +1244,12 @@ a {
     margin: 14px 0;
 }
 
-/* 本文中のリンクはブラウザ標準の青＋下線（共通の a { color:#999 } を上書き） */
+/* 本文中のリンクはブラウザ標準の青、下線なし（共通の a { color:#999 } を上書き） */
 .blog-post__content a {
     display: inline;
     font-size: inherit;
     color: #0000ee;
-    text-decoration: underline;
+    text-decoration: none;
 }
 
 .blog-post__content a:visited {
