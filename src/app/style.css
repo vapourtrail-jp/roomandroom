@@ -1273,6 +1273,16 @@ a {
     background-color: #0000ee;
 }
 
+/* 画像を囲むリンクは色を変えない。インライン画像の下にできる隙間も消す（そこに背景色が見えるため） */
+.blog-post__content a:has(> img):hover,
+.blog-post__content a:has(> img):focus-visible {
+    background-color: transparent;
+}
+
+.blog-post__content a > img {
+    vertical-align: bottom;
+}
+
 /* 商品グリッド: WP 本文で <div class="product-grid"> に囲んだ段落を PC 2 列・スマホ 1 列で並べる */
 .blog-post__content .product-grid {
     display: grid;
