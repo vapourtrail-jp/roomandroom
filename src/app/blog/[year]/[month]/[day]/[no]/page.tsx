@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { blogHrefOf, blogPathPartsOf, getPostByPath, getPosts, postDescription, postImageUrl, postTitle, type BlogPathParts } from '@/lib/rooms';
+import { blogHrefOf, blogPathPartsOf, getPostByPath, getPosts, postDescription, postImage, postTitle, twitterCardFor, type BlogPathParts } from '@/lib/rooms';
 
 export const dynamicParams = false;
 
@@ -23,9 +23,9 @@ export async function generateMetadata(
     const description = postDescription(post) || undefined;
     const url = blogHrefOf(post, posts);
     // アイキャッチ → 本文の最初の画像 → サイト共通の画像（app/opengraph-image.jpg / twitter-image.jpg）
-    const image = postImageUrl(post);
-    const ogImage = image || '/opengraph-image.jpg';
-    const twitterImage = image || '/twitter-image.jpg';
+    const image = postImage(post);
+    const ogImages = image ? [{ url: image.url, width: image.width, height: image.height }] : [{ url: '/opengraph-image.jpg' }];
+    const twitterImages = image ? [image.url] : ['/twitter-image.jpg'];
 
     return {
         title,
@@ -38,13 +38,14 @@ export async function generateMetadata(
             description,
             siteName: 'room and room.',
             publishedTime: post.date,
-            images: [{ url: ogImage }],
+            images: ogImages,
         },
         twitter: {
-            card: 'summary_large_image',
+            // 正方形・縦長の画像は summary（小さい正方形サムネイル）にして切り取られないようにする
+            card: twitterCardFor(image),
             title,
             description,
-            images: [twitterImage],
+            images: twitterImages,
         },
     };
 }

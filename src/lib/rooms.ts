@@ -233,17 +233,40 @@ function httpsUrl(url: string): string {
     return url.replace(/^http:\/\//, 'https://');
 }
 
-/** OGP 用の画像: アイキャッチ → 本文の最初の画像 → null（呼び出し側でサイト共通画像にする） */
-export function postImageUrl(post: Post): string | null {
+export interface PostImage {
+    url: string;
+    width?: number;
+    height?: number;
+}
+
+/** OGP 用の画像: アイキャッチ → 本文の最初の画像 → null（呼び出し側でサイト共通画像にする）。分かれば縦横も返す */
+export function postImage(post: Post): PostImage | null {
     const media = post._embedded?.['wp:featuredmedia']?.[0];
     if (media) {
         const sizes = media.media_details?.sizes;
-        const large = sizes?.large?.source_url || sizes?.full?.source_url;
-        const url = large || media.source_url;
-        if (url) return httpsUrl(url);
+        const pick = sizes?.large || sizes?.full;
+        if (pick?.source_url) {
+            return { url: httpsUrl(pick.source_url), width: pick.width, height: pick.height };
+        }
+        if (media.source_url) {
+            const d = media.media_details as { width?: number; height?: number } | undefined;
+            return { url: httpsUrl(media.source_url), width: d?.width, height: d?.height };
+        }
     }
-    const m = post.content.rendered.match(/<img[^>]+src="([^"]+)"/i);
-    return m ? httpsUrl(m[1]) : null;
+    const m = post.content.rendered.match(/<img\b[^>]*>/i);
+    if (!m) return null;
+    const tag = m[0];
+    const src = tag.match(/\ssrc="([^"]+)"/i)?.[1];
+    if (!src) return null;
+    const w = Number(tag.match(/\swidth="(\d+)"/i)?.[1]);
+    const h = Number(tag.match(/\sheight="(\d+)"/i)?.[1]);
+    return { url: httpsUrl(src), width: w || undefined, height: h || undefined };
+}
+
+/** 横長（1.5 倍以上）なら大きいカード、正方形や縦長は小さいカード（切り取られないように）。縦横が不明なら大きいカード */
+export function twitterCardFor(image: PostImage | null): 'summary' | 'summary_large_image' {
+    if (!image || !image.width || !image.height) return 'summary_large_image';
+    return image.width / image.height >= 1.5 ? 'summary_large_image' : 'summary';
 }
 
 /** ブログ記事 1 件（URL 要素から） */
