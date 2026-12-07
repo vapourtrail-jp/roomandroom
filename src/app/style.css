@@ -1251,7 +1251,7 @@ a {
 .blog-post__content img {
     max-width: 100%;
     height: auto;
-    margin: 14px 0;
+    margin: 0 0 14px;
 }
 
 /* 本文中のリンクはブラウザ標準の青、下線なし（共通の a { color:#999 } を上書き） */
