@@ -156,10 +156,37 @@ export function getPosts(): Promise<Post[]> {
     return postsPromise;
 }
 
-/** ブログ記事 1 件 */
-export async function getPost(id: string): Promise<Post | null> {
+/** ブログ記事の URL 要素: /blog/YYYY/MM/DD/NN（NN = その日の公開順、01 始まり） */
+export interface BlogPathParts {
+    year: string;
+    month: string;
+    day: string;
+    no: string;
+}
+
+export function blogPathPartsOf(post: Post, posts: Post[]): BlogPathParts {
+    // WP の date はサイトのタイムゾーン（JST）のローカル時刻 "YYYY-MM-DDTHH:MM:SS"
+    const ymd = post.date.slice(0, 10);
+    const [year, month, day] = ymd.split('-');
+    const sameDay = posts
+        .filter((p) => p.date.slice(0, 10) === ymd)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    const no = padIndex(sameDay.findIndex((p) => p.id === post.id) + 1);
+    return { year, month, day, no };
+}
+
+export function blogHrefOf(post: Post, posts: Post[]): string {
+    const { year, month, day, no } = blogPathPartsOf(post, posts);
+    return `/blog/${year}/${month}/${day}/${no}`;
+}
+
+/** ブログ記事 1 件（URL 要素から） */
+export async function getPostByPath(parts: BlogPathParts): Promise<Post | null> {
     const posts = await getPosts();
-    return posts.find((p) => String(p.id) === id) || null;
+    return posts.find((p) => {
+        const q = blogPathPartsOf(p, posts);
+        return q.year === parts.year && q.month === parts.month && q.day === parts.day && q.no === parts.no;
+    }) || null;
 }
 
 /** 2 桁ゼロ埋め */

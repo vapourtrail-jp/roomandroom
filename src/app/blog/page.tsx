@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { getPosts } from '@/lib/rooms';
+import { blogHrefOf, getPosts } from '@/lib/rooms';
 
 export const metadata: Metadata = {
     title: 'BLOG',
@@ -19,7 +19,7 @@ export default async function BlogPage() {
                 <ul className="blog-list">
                     {posts.map((post) => (
                         <li key={post.id} className="blog-list__item">
-                            <Link href={`/blog/${post.id}`} className="blog-card">
+                            <Link href={blogHrefOf(post, posts)} className="blog-card">
                                 <time className="blog-card__date">
                                     {new Date(post.date).toLocaleDateString('ja-JP', {
                                         year: 'numeric',

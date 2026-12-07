@@ -1,20 +1,20 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getPost, getPosts } from '@/lib/rooms';
+import { blogPathPartsOf, getPostByPath, getPosts, type BlogPathParts } from '@/lib/rooms';
 
 export const dynamicParams = false;
 
-export async function generateStaticParams() {
+// URL は /blog/YYYY/MM/DD/NN（NN = その日の公開順、01 始まり）。ビルド時に全記事分を書き出す
+export async function generateStaticParams(): Promise<BlogPathParts[]> {
     const posts = await getPosts();
-    return posts.map((post) => ({ id: String(post.id) }));
+    return posts.map((post) => blogPathPartsOf(post, posts));
 }
 
 export async function generateMetadata(
-    { params }: { params: Promise<{ id: string }> }
+    { params }: { params: Promise<BlogPathParts> }
 ): Promise<Metadata> {
-    const { id } = await params;
-    const post = await getPost(id);
+    const post = await getPostByPath(await params);
 
     if (!post) return {};
 
@@ -26,7 +26,7 @@ export async function generateMetadata(
 // WP の title.rendered は HTML（タグ入り・& が &#038; などの文字参照）。
 // metadata の title は文字列として扱われ Next が再エスケープするため、ここで素のテキストに戻す
 const NAMED_ENTITIES: Record<string, string> = {
-    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0',
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
     hellip: '…', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', copy: '©',
 };
 
@@ -43,9 +43,8 @@ function plainTitle(html: string): string {
         .trim();
 }
 
-export default async function BlogPostPage({ params }: { params: Promise<{ id: string }> }) {
-    const { id } = await params;
-    const post = await getPost(id);
+export default async function BlogPostPage({ params }: { params: Promise<BlogPathParts> }) {
+    const post = await getPostByPath(await params);
 
     if (!post) notFound();
 
