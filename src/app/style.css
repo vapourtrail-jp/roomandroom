@@ -1263,6 +1263,29 @@ a {
     background-color: #0000ee;
 }
 
+/* 商品グリッド: WP 本文で <div class="product-grid"> に囲んだ段落を PC 2 列・スマホ 1 列で並べる */
+.blog-post__content .product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 21px;
+    margin-bottom: 21px;
+}
+
+.blog-post__content .product-grid p {
+    margin-bottom: 0;
+}
+
+.blog-post__content .product-grid img {
+    width: 100%;
+    margin: 0 0 7px;
+}
+
+@media screen and (max-width: 721px) {
+    .blog-post__content .product-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .blog-post__content figure {
     margin: 21px 0;
 }
