@@ -1256,6 +1256,13 @@ a {
     color: #551a8b;
 }
 
+/* ロールオーバーで反転（青地に白文字） */
+.blog-post__content a:hover,
+.blog-post__content a:focus-visible {
+    color: #fff;
+    background-color: #0000ee;
+}
+
 .blog-post__content figure {
     margin: 21px 0;
 }
