@@ -1196,6 +1196,12 @@ a {
     margin: 21px;
 }
 
+@media screen and (max-width: 721px) {
+    .blog-detail-container {
+        margin: 14px 4px;
+    }
+}
+
 .blog-list {
     list-style: none;
     padding: 0;
