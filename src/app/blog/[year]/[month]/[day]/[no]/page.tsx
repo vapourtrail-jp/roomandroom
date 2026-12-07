@@ -22,30 +22,37 @@ export async function generateMetadata(
     const title = postTitle(post);
     const description = postDescription(post) || undefined;
     const url = blogHrefOf(post, posts);
-    // アイキャッチ → 本文の最初の画像 → サイト共通の画像（app/opengraph-image.jpg / twitter-image.jpg）
+    // アイキャッチ → 本文の最初の画像。どちらも無ければ画像タグ自体を出さない（サイト共通のロゴ画像にはしない）
     const image = postImageUrl(post);
-    const ogImage = image || '/opengraph-image.jpg';
-    const twitterImage = image || '/twitter-image.jpg';
+
+    const openGraph: NonNullable<Metadata['openGraph']> = {
+        type: 'article',
+        url,
+        title,
+        description,
+        siteName: 'room and room.',
+        publishedTime: post.date,
+    };
+    const twitter: NonNullable<Metadata['twitter']> = {
+        card: image ? 'summary_large_image' : 'summary',
+        title,
+        description,
+    };
+    if (image) {
+        openGraph.images = [{ url: image }];
+        twitter.images = [image];
+    } else {
+        // 空配列で、app/opengraph-image.jpg / twitter-image.jpg による自動追加を抑止する
+        openGraph.images = [];
+        twitter.images = [];
+    }
 
     return {
         title,
         description,
         alternates: { canonical: url },
-        openGraph: {
-            type: 'article',
-            url,
-            title,
-            description,
-            siteName: 'room and room.',
-            publishedTime: post.date,
-            images: [{ url: ogImage }],
-        },
-        twitter: {
-            card: 'summary_large_image',
-            title,
-            description,
-            images: [twitterImage],
-        },
+        openGraph,
+        twitter,
     };
 }
 
