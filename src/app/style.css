@@ -1135,9 +1135,13 @@ a {
         margin: 21px 21px 21px;
     }
 
-    .blog-container,
-    .blog-detail-container {
+    .blog-container {
         width: 600px !important;
+        margin: 0 auto;
+    }
+
+    .blog-detail-container {
+        width: 800px !important;
         margin: 0 auto;
     }
 
