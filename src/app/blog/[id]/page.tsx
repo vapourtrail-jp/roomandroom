@@ -19,8 +19,28 @@ export async function generateMetadata(
     if (!post) return {};
 
     return {
-        title: post.title.rendered.replace(/<\/?[^>]+(>|$)/g, ""),
+        title: plainTitle(post.title.rendered),
     };
+}
+
+// WP の title.rendered は HTML（タグ入り・& が &#038; などの文字参照）。
+// metadata の title は文字列として扱われ Next が再エスケープするため、ここで素のテキストに戻す
+const NAMED_ENTITIES: Record<string, string> = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0',
+    hellip: '…', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', copy: '©',
+};
+
+function plainTitle(html: string): string {
+    return html
+        .replace(/<\/?[^>]+(>|$)/g, '')
+        .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code: string) => {
+            if (code[0] === '#') {
+                const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+                return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+            }
+            return NAMED_ENTITIES[code.toLowerCase()] ?? m;
+        })
+        .trim();
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ id: string }> }) {
