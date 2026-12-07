@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { blogPathPartsOf, getPostByPath, getPosts, type BlogPathParts } from '@/lib/rooms';
+import { blogHrefOf, blogPathPartsOf, getPostByPath, getPosts, postDescription, postImageUrl, postTitle, type BlogPathParts } from '@/lib/rooms';
 
 export const dynamicParams = false;
 
@@ -18,29 +18,35 @@ export async function generateMetadata(
 
     if (!post) return {};
 
+    const posts = await getPosts();
+    const title = postTitle(post);
+    const description = postDescription(post) || undefined;
+    const url = blogHrefOf(post, posts);
+    // アイキャッチ → 本文の最初の画像 → サイト共通の画像（app/opengraph-image.jpg / twitter-image.jpg）
+    const image = postImageUrl(post);
+    const ogImage = image || '/opengraph-image.jpg';
+    const twitterImage = image || '/twitter-image.jpg';
+
     return {
-        title: plainTitle(post.title.rendered),
+        title,
+        description,
+        alternates: { canonical: url },
+        openGraph: {
+            type: 'article',
+            url,
+            title,
+            description,
+            siteName: 'room and room.',
+            publishedTime: post.date,
+            images: [{ url: ogImage }],
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title,
+            description,
+            images: [twitterImage],
+        },
     };
-}
-
-// WP の title.rendered は HTML（タグ入り・& が &#038; などの文字参照）。
-// metadata の title は文字列として扱われ Next が再エスケープするため、ここで素のテキストに戻す
-const NAMED_ENTITIES: Record<string, string> = {
-    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
-    hellip: '…', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', copy: '©',
-};
-
-function plainTitle(html: string): string {
-    return html
-        .replace(/<\/?[^>]+(>|$)/g, '')
-        .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code: string) => {
-            if (code[0] === '#') {
-                const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-                return Number.isFinite(n) ? String.fromCodePoint(n) : m;
-            }
-            return NAMED_ENTITIES[code.toLowerCase()] ?? m;
-        })
-        .trim();
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<BlogPathParts> }) {

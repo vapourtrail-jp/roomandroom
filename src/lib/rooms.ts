@@ -34,6 +34,17 @@ export interface Room {
     };
 }
 
+export interface WpMediaSize {
+    source_url: string;
+    width: number;
+    height: number;
+}
+
+export interface WpMedia {
+    source_url?: string;
+    media_details?: { sizes?: Record<string, WpMediaSize> };
+}
+
 export interface Post {
     id: number;
     date: string;
@@ -41,6 +52,9 @@ export interface Post {
     title: { rendered: string };
     excerpt: { rendered: string };
     content: { rendered: string };
+    featured_media: number;
+    // ?_embed=wp:featuredmedia で入るアイキャッチ（未設定なら無い）
+    _embedded?: { 'wp:featuredmedia'?: WpMedia[] };
 }
 
 export interface TaggedPhoto extends RoomPhotoItem {
@@ -141,7 +155,7 @@ let postsPromise: Promise<Post[]> | null = null;
 /** ブログ記事一覧 */
 export function getPosts(): Promise<Post[]> {
     if (!postsPromise) {
-        postsPromise = fetchJson<unknown>(`${WP_API}/posts?per_page=100`)
+        postsPromise = fetchJson<unknown>(`${WP_API}/posts?per_page=100&_embed=wp:featuredmedia`)
             .then((data) => {
                 if (!Array.isArray(data)) {
                     throw new Error('WP API returned non-array for posts');
@@ -178,6 +192,58 @@ export function blogPathPartsOf(post: Post, posts: Post[]): BlogPathParts {
 export function blogHrefOf(post: Post, posts: Post[]): string {
     const { year, month, day, no } = blogPathPartsOf(post, posts);
     return `/blog/${year}/${month}/${day}/${no}`;
+}
+
+// ---- 記事のメタ情報（title / description / OGP 画像） ----
+
+// WP の rendered 文字列は HTML（タグ入り・& が &#038; などの文字参照）。
+// metadata は文字列として扱われ Next が再エスケープするため、素のテキストに戻す
+const NAMED_ENTITIES: Record<string, string> = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0',
+    hellip: '…', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', copy: '©',
+};
+
+export function htmlToText(html: string): string {
+    return html
+        .replace(/<\/?[^>]+(>|$)/g, '')
+        .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code: string) => {
+            if (code[0] === '#') {
+                const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+                return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+            }
+            return NAMED_ENTITIES[code.toLowerCase()] ?? m;
+        })
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+/** 記事タイトル（素のテキスト） */
+export function postTitle(post: Post): string {
+    return htmlToText(post.title.rendered);
+}
+
+/** 記事の説明文: WP の抜粋（自動生成なら末尾が [&hellip;]）を素のテキストにし、長すぎれば切る */
+export function postDescription(post: Post, maxLength = 160): string {
+    const text = htmlToText(post.excerpt.rendered).replace(/\s*\[…\]\s*$/, '…');
+    return text.length > maxLength ? text.slice(0, maxLength - 1).trimEnd() + '…' : text;
+}
+
+/** CMS の画像 URL は http で入っていることがあるので https に揃える */
+function httpsUrl(url: string): string {
+    return url.replace(/^http:\/\//, 'https://');
+}
+
+/** OGP 用の画像: アイキャッチ → 本文の最初の画像 → null（呼び出し側でサイト共通画像にする） */
+export function postImageUrl(post: Post): string | null {
+    const media = post._embedded?.['wp:featuredmedia']?.[0];
+    if (media) {
+        const sizes = media.media_details?.sizes;
+        const large = sizes?.large?.source_url || sizes?.full?.source_url;
+        const url = large || media.source_url;
+        if (url) return httpsUrl(url);
+    }
+    const m = post.content.rendered.match(/<img[^>]+src="([^"]+)"/i);
+    return m ? httpsUrl(m[1]) : null;
 }
 
 /** ブログ記事 1 件（URL 要素から） */
