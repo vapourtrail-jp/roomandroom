@@ -73,7 +73,10 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
         let running = false;
 
         // 形が動いている間だけ描画ループを回す。四角に落ち着いたら止めて CPU を使わない
-        const isSettled = () => state.current.progress >= 0.999 && state.current.wobbleScale <= 0.001;
+        // busyUntil: 伝播の 1 回分が終わる時刻。それまでは（まだ形が動き出していなくても）ループを止めない
+        let busyUntil = 0;
+        let revealed = false; // 最初の登場（円 → 四角）が終わったか
+        const isSettled = () => performance.now() >= busyUntil && state.current.progress >= 0.999 && state.current.wobbleScale <= 0.001;
         const ensureRunning = () => {
             if (running) return;
             running = true;
@@ -167,7 +170,8 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
             wobbleScale: 0,
             duration: 800,
             delay: initialDelay * 1000 + 800,
-            easing: 'easeOutExpo'
+            easing: 'easeOutExpo',
+            complete: () => { revealed = true; }
         });
 
         // 一定間隔の伝播: 全アイコンが同じ時計（ページを開いてからの経過時間）で periodMs ごとに区切り、
@@ -176,7 +180,8 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
         if (waveIndex !== undefined && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             const pulse = () => {
                 const hovered = () => !!card && card.matches(':hover');
-                if (document.hidden || hovered() || !isSettled()) return;
+                if (document.hidden || hovered() || !revealed || state.current.progress < 0.99) return;
+                busyUntil = performance.now() + WAVE.inMs + WAVE.outMs + 200;
                 anime.remove(state.current);
                 ensureRunning();
                 anime({
