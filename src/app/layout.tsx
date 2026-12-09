@@ -8,7 +8,7 @@ import BodyClassManager from "@/components/BodyClassManager";
 import Link from "next/link";
 import HomeEntrance from "@/components/HomeEntrance";
 import SmoothScroll from "@/components/SmoothScroll";
-import { getEntranceImages } from "@/lib/rooms";
+import { blogHrefOf, getEntranceImages, getPosts, postTitle } from "@/lib/rooms";
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.roomandroom.org'),
@@ -30,6 +30,16 @@ export default async function RootLayout({
 }>) {
   // 入口スライドショー用の画像 URL（ビルド時に取得・シャッフル）
   const entranceImages = await getEntranceImages();
+  // 入口のお知らせ（ブログの最新記事 1 件のタイトル）。記事が無い・取得できないときは出さない
+  let entranceNews: { date: string; title: string; href: string } | null = null;
+  try {
+    const posts = await getPosts();
+    const latest = posts.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0];
+    // 日付はブログ一覧と同じ書式（2026.12.07）。WP の date は JST のローカル時刻なので先頭 10 文字をそのまま使う
+    if (latest) entranceNews = { date: latest.date.slice(0, 10).replace(/-/g, '.'), title: postTitle(latest), href: blogHrefOf(latest, posts) };
+  } catch {
+    entranceNews = null;
+  }
   return (
     <html lang="ja" suppressHydrationWarning>
       <head>
@@ -56,7 +66,7 @@ export default async function RootLayout({
         </Script>
         <BodyClassManager />
         <SmoothScroll />
-        <HomeEntrance images={entranceImages} />
+        <HomeEntrance images={entranceImages} news={entranceNews} />
         <header className="header l-header l-padding">
           <Link href="/rooms" className="logo">
             <img src="/logo_rar.png" height={24} alt="room and room" />

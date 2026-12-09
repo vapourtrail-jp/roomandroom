@@ -65,6 +65,17 @@ export const ENTRANCE_CONFIG = {
     enterEasing: 'cubic-bezier(0.16, 1, 0.3, 1)',
     leaveMs: 800,               // ENTER 後に暗転して消えるまでの時間
     notice: '',                 // NEWS の文言（空なら表示しない）
+
+    // 画面左上（ロゴの下）のお知らせ（ブログ最新記事の日付とタイトル）。白く塗った横長の枠の輪郭が雲のようにゆらぎ続ける
+    news: true,
+    newsGapPx: 7,               // ヘッダー（ロゴの帯、高さ 56px）との間隔 px
+    newsWobblePx: 1.5,          // 輪郭がゆらぐ幅 px
+    newsWobbleSpeed: 0.9,       // ゆらぎの速さ（ROOMS のサムネイル枠は 3.5）
+    newsPointGapPx: 64,         // 輪郭の点の間隔 px（小さいほど細かくモコモコする）
+    newsBulgePx: 0,             // 四辺のふくらみ px（各辺の中央がこれだけ外へ出る）
+    newsGlassBlurPx: 12,        // すりガラスのぼかし px
+    newsGlassWhite: 0.55,       // すりガラスの白さ 0（透明）〜1（真っ白）
+    newsCornerInsetPx: 20,      // 四隅の丸み px（角の手前この距離で辺を止め、曲線でつなぐ）
 };
 
 const GRAIN_SVG = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
@@ -74,6 +85,7 @@ type Orientation = 'portrait' | 'landscape';
 
 interface HomeEntranceProps {
     images: EntranceImages; // ビルド時にシャッフル済み
+    news?: { date: string; title: string; href: string } | null; // ブログ最新記事（ビルド時に取得）
 }
 
 function shuffled<T>(list: T[]): T[] {
@@ -85,7 +97,7 @@ function shuffled<T>(list: T[]): T[] {
     return a;
 }
 
-export default function HomeEntrance({ images }: HomeEntranceProps) {
+export default function HomeEntrance({ images, news = null }: HomeEntranceProps) {
     const c = ENTRANCE_CONFIG;
     const pathname = usePathname();
     const router = useRouter();
@@ -247,6 +259,9 @@ export default function HomeEntrance({ images }: HomeEntranceProps) {
         '--gate-progress-px': `${c.progressPx}px`,
         '--gate-progress-opacity': String(c.progressOpacity),
         '--gate-caption-gap': `${c.captionGapPx}px`,
+        '--gate-news-gap': `${c.newsGapPx}px`,
+        '--gate-news-blur': `${c.newsGlassBlurPx}px`,
+        '--gate-news-white': String(c.newsGlassWhite),
     } as CSSProperties;
 
     const renderImages = (src: string) => (
@@ -309,9 +324,15 @@ export default function HomeEntrance({ images }: HomeEntranceProps) {
 
             <div className="entrance__content">
                 {c.notice && <p className="entrance__notice">{c.notice}</p>}
-                <button type="button" className="entrance__enter" onClick={enter}>
-                    ENTER
-                </button>
+                <div className="entrance__enter-wrap">
+                    <button type="button" className="entrance__enter" onClick={enter}>
+                        ENTER
+                    </button>
+                </div>
+                {/* お知らせは画面の左上（ロゴの下）に置く */}
+                {c.news && news && (
+                    <CloudNews date={news.date} title={news.title} href={news.href} onNavigate={leaveTo} wobblePx={c.newsWobblePx} speed={c.newsWobbleSpeed} pointGapPx={c.newsPointGapPx} bulgePx={c.newsBulgePx} cornerInsetPx={c.newsCornerInsetPx} arrow={c.captionArrow} arrowCycleMs={c.captionArrowCycleMs} arrowIcon={c.captionArrowIcon} />
+                )}
             </div>
 
             {useShift && (
@@ -322,6 +343,176 @@ export default function HomeEntrance({ images }: HomeEntranceProps) {
                 </svg>
             )}
         </div>
+    );
+}
+
+// すりガラスの層を枠の外へ広げる量 px（style.css の .entrance__news-glass の inset と同じ値にする）
+const GLASS_PAD = 16;
+// ゆらぎの効き具合（長辺を 1 として）。四隅と短辺（左右）は控えめにして、凹みが深く見えないようにする
+const CORNER_AMP = 0.25;
+const SHORT_SIDE_AMP = 0.8;
+// マウスを乗せたとき四角に固まる速さ / 離したときゆらぎに戻る速さ（大きいほど速い）
+const SETTLE_IN_RATE = 14;
+const SETTLE_OUT_RATE = 5;
+
+// ---- お知らせ: 白く塗った横長の枠。輪郭が雲のようにゆらぎ続ける（ROOMS のサムネイル枠と同じ波の作り） ----
+function CloudNews({ date, title, href, onNavigate, wobblePx, speed, pointGapPx, bulgePx, cornerInsetPx, arrow, arrowCycleMs, arrowIcon }: { arrow: string; arrowCycleMs: number; arrowIcon: string; bulgePx: number; cornerInsetPx: number; date: string; title: string; href: string; onNavigate: (href: string) => void; wobblePx: number; speed: number; pointGapPx: number }) {
+    const boxRef = useRef<HTMLAnchorElement>(null);
+    const glassRef = useRef<HTMLSpanElement>(null);
+
+    useEffect(() => {
+        const box = boxRef.current;
+        const glass = glassRef.current;
+        if (!box || !glass) return;
+        // すりガラスの層は枠より GLASS_PAD だけ外へ広げてある（ふくらみ・ゆらぎの分）。輪郭の座標もその分ずらす
+        const o = GLASS_PAD;
+
+        type P = { x: number; y: number; nx: number; ny: number; phase: number; indivSpeed: number; amp: number; end: boolean; sx: number; sy: number };
+        let pts: P[] = [];
+
+        // 枠の外周に点を並べる（時計回り）。各点は辺に垂直な方向にゆれる。
+        // 四隅には点を置かず、角の手前 cornerInsetPx の位置で辺を止めて、隣の辺へ曲線でつなぐ（角が丸くなり、とがらない）
+        const build = () => {
+            const w = box.offsetWidth;
+            const h = box.offsetHeight;
+            const r = Math.min(cornerInsetPx, w / 2, h / 2);
+            const nx = Math.max(2, Math.round((w - 2 * r) / pointGapPx));
+            // 短辺にも中間の点を最低 1 つ置く（置かないと短辺がほぼ動かない）
+            const ny = Math.max(2, Math.round((h - 2 * r) / pointGapPx));
+            const next: P[] = [];
+            // sx, sy: マウスを乗せたときに落ち着く位置（まっすぐな四角の辺の上。辺の端の点は四隅へ集まり、角がとがる）
+            const add = (x: number, y: number, nxv: number, nyv: number, amp: number, isEnd: boolean, sx: number, sy: number) => {
+                const old = pts[next.length];
+                next.push({ x, y, nx: nxv, ny: nyv, amp, end: isEnd, sx, sy, phase: old ? old.phase : Math.random() * Math.PI * 2, indivSpeed: old ? old.indivSpeed : 0.8 + Math.random() * 1.5 });
+            };
+            // 四辺の中央を外へふくらませる量（bulgePx が 0 なら直線）
+            const bulge = (i: number, n: number) => bulgePx * Math.sin((Math.PI * i) / n);
+            const end = (i: number, n: number) => i === 0 || i === n;
+            // 辺の上の位置を、端なら四隅（lo / hi）へ寄せる
+            const snap = (i: number, n: number, v: number, lo: number, hi: number) => (i === 0 ? lo : i === n ? hi : v);
+            for (let i = 0; i <= nx; i++) {
+                const x = r + ((w - 2 * r) * i) / nx;
+                add(x, -bulge(i, nx), 0, -1, end(i, nx) ? CORNER_AMP : 1, end(i, nx), snap(i, nx, x, 0, w), 0);
+            }
+            for (let i = 0; i <= ny; i++) {
+                const y = r + ((h - 2 * r) * i) / ny;
+                add(w + bulge(i, ny), y, 1, 0, end(i, ny) ? CORNER_AMP : SHORT_SIDE_AMP, end(i, ny), w, snap(i, ny, y, 0, h));
+            }
+            for (let i = 0; i <= nx; i++) {
+                const x = w - r - ((w - 2 * r) * i) / nx;
+                add(x, h + bulge(i, nx), 0, 1, end(i, nx) ? CORNER_AMP : 1, end(i, nx), snap(i, nx, x, w, 0), h);
+            }
+            for (let i = 0; i <= ny; i++) {
+                const y = h - r - ((h - 2 * r) * i) / ny;
+                add(-bulge(i, ny), y, -1, 0, end(i, ny) ? CORNER_AMP : SHORT_SIDE_AMP, end(i, ny), 0, snap(i, ny, y, h, 0));
+            }
+            pts = next;
+        };
+
+        const draw = (t: number) => {
+            const n = pts.length;
+            const cur = pts.map((p) => {
+                const wave = Math.sin(t * speed * p.indivSpeed + p.phase) * wobblePx * p.amp;
+                const x = p.x + p.nx * wave;
+                const y = p.y + p.ny * wave;
+                // settle: 0 = ゆらぐ形、1 = まっすぐな四角
+                return { x: x + (p.sx - x) * settle, y: y + (p.sy - y) * settle };
+            });
+            // 曲線の張り。制御点の長さは「その区間の長さ」に比例させる（点の間隔が不ぞろいでも、短い区間で行き過ぎて耳や凹みができない）
+            const tension = 0.33;
+            const dir = (ax: number, ay: number, bx: number, by: number, len: number) => {
+                const m = Math.hypot(bx - ax, by - ay) || 1;
+                return { x: ((bx - ax) / m) * len, y: ((by - ay) / m) * len };
+            };
+            let d = `M ${(cur[0].x + o).toFixed(2)},${(cur[0].y + o).toFixed(2)}`;
+            for (let i = 0; i < n; i++) {
+                const p0 = cur[i];
+                const p1 = cur[(i + 1) % n];
+                const prev = cur[(i - 1 + n) % n];
+                const nextP = cur[(i + 2) % n];
+                const a = pts[i];
+                const b = pts[(i + 1) % n];
+                // 辺の端（角の手前）の点では、曲線の向きを辺の向きに固定する。
+                // 角は円弧に近い形になり、辺の側へ食い込まない（食い込むと短辺が凹んで見える）
+                const corner = a.end && b.end;
+                const seg = Math.hypot(p1.x - p0.x, p1.y - p0.y) * (corner ? 0.39 : tension);
+                const t1 = a.end ? { x: -a.ny * seg, y: a.nx * seg } : dir(prev.x, prev.y, p1.x, p1.y, seg);
+                const t2 = b.end ? { x: -b.ny * seg, y: b.nx * seg } : dir(p0.x, p0.y, nextP.x, nextP.y, seg);
+                const c1x = p0.x + t1.x;
+                const c1y = p0.y + t1.y;
+                const c2x = p1.x - t2.x;
+                const c2y = p1.y - t2.y;
+                d += ` C ${(c1x + o).toFixed(2)},${(c1y + o).toFixed(2)} ${(c2x + o).toFixed(2)},${(c2y + o).toFixed(2)} ${(p1.x + o).toFixed(2)},${(p1.y + o).toFixed(2)}`;
+            }
+            const clip = `path('${d} Z')`;
+            glass.style.clipPath = clip;
+            glass.style.setProperty('-webkit-clip-path', clip);
+        };
+
+        // マウスを乗せている間は、ゆらぎを止めてまっすぐな四角に固定する（離すとゆらぎに戻る）。マウスのある端末だけ
+        let settle = 0;
+        let settleTarget = 0;
+        const onEnter = () => { settleTarget = 1; };
+        const onLeave = () => { settleTarget = 0; };
+        const isMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (isMouse) {
+            box.addEventListener('mouseenter', onEnter);
+            box.addEventListener('mouseleave', onLeave);
+        }
+
+        build();
+        const ro = new ResizeObserver(build);
+        ro.observe(box);
+
+        let frame = 0;
+        let time = Math.random() * 100;
+        let last = performance.now();
+        // 「視差効果を減らす」設定では、ゆらぎは止める（マウスを乗せたときの四角への変化だけ行う）
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const tick = (now: number) => {
+            const dt = Math.min(0.1, (now - last) / 1000);
+            last = now;
+            if (!still) time += dt;
+            // 四角へは素早く（しゃきっと）、ゆらぎへはゆっくり戻る
+            const rate = settleTarget > settle ? SETTLE_IN_RATE : SETTLE_OUT_RATE;
+            settle += (settleTarget - settle) * (1 - Math.exp(-dt * rate));
+            if (Math.abs(settleTarget - settle) < 0.001) settle = settleTarget;
+            draw(time);
+            frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => {
+            cancelAnimationFrame(frame);
+            ro.disconnect();
+            box.removeEventListener('mouseenter', onEnter);
+            box.removeEventListener('mouseleave', onLeave);
+        };
+    }, [wobblePx, speed, pointGapPx, bulgePx, cornerInsetPx]);
+
+    return (
+        <Link
+            ref={boxRef}
+            href={href}
+            className="entrance__news"
+            onClick={(e) => {
+                e.preventDefault();
+                onNavigate(href);
+            }}
+        >
+            <span ref={glassRef} className="entrance__news-glass" aria-hidden="true" />
+            <time className="entrance__news-date">{date}</time>
+            <span className="entrance__news-line">
+                <span className="entrance__news-title">{title}</span>
+                {/* 押せる手がかり: 左下の写真キャプションと同じ、順に点灯する「>>>」 */}
+                {arrow && (
+                    <span className="entrance__caption-arrow" aria-hidden="true" style={{ '--arrow-cycle': `${arrowCycleMs}ms` } as CSSProperties}>
+                        {arrow.split('').map((_, i) => (
+                            <span key={i} className={`entrance__caption-chevron entrance__caption-chevron--${i + 1} material-symbols-outlined`}>{arrowIcon}</span>
+                        ))}
+                    </span>
+                )}
+            </span>
+        </Link>
     );
 }
 
