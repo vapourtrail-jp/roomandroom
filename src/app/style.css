@@ -1566,11 +1566,14 @@ a {
     cursor: pointer;
 }
 
-/* スマホ幅: 左寄せをやめ、画面の左右中央に置く（上からの位置は同じ） */
+/* スマホ幅: 左寄せをやめ、画面の左右中央に置く（上からの位置は同じ）。
+   幅は内容に合わせ、左右 21px を残して最大まで広がる */
 @media screen and (max-width: 721px) {
     .entrance__news {
-        left: 50%;
-        transform: translateX(-50%);
+        left: 21px;
+        right: 21px;
+        width: fit-content;
+        margin: 0 auto;
     }
 }
 
@@ -1588,10 +1591,11 @@ a {
 .entrance__news-date {
     position: relative;
     display: block;
+    margin-bottom: 4px;
     color: #000;
 }
 
-/* 2 行目: タイトル + 「>>>」。タイトルが長いときはタイトルだけ省略し、「>>>」は残す */
+/* 2 行目: タイトル + 「>>>」。高さは固定。タイトルが枠に収まらないときだけ、タイトルが横へ途切れず流れる（「>>>」は右に固定） */
 .entrance__news-line {
     position: relative;
     display: flex;
@@ -1605,8 +1609,29 @@ a {
 .entrance__news-title {
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
     color: #000;
+}
+
+.entrance__news-track {
+    display: inline-flex;
+    gap: var(--news-gap, 48px);
+}
+
+.entrance__news-title.is-scrolling .entrance__news-track {
+    will-change: transform;
+    animation: newsMarquee var(--news-dur, 10s) linear infinite;
+}
+
+@keyframes newsMarquee {
+    to {
+        transform: translateX(calc(-1 * var(--news-shift, 0px)));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .entrance__news-title.is-scrolling .entrance__news-track {
+        animation: none;
+    }
 }
 
 /* ENTER 後: 暗転しながら消える。その下で /rooms の一覧がサムネイル順に現れる */

@@ -76,6 +76,8 @@ export const ENTRANCE_CONFIG = {
     newsGlassBlurPx: 12,        // すりガラスのぼかし px
     newsGlassWhite: 0.55,       // すりガラスの白さ 0（透明）〜1（真っ白）
     newsCornerInsetPx: 20,      // 四隅の丸み px（角の手前この距離で辺を止め、曲線でつなぐ）
+    newsMarqueePxPerSec: 40,    // タイトルが枠に収まらないときに横へ流す速さ（px/秒）
+    newsMarqueeGapPx: 14,    // 流れるタイトルの終わりと次の頭のあいだ px
 };
 
 const GRAIN_SVG = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
@@ -331,7 +333,7 @@ export default function HomeEntrance({ images, news = null }: HomeEntranceProps)
                 </div>
                 {/* お知らせは画面の左上（ロゴの下）に置く */}
                 {c.news && news && (
-                    <CloudNews date={news.date} title={news.title} href={news.href} onNavigate={leaveTo} wobblePx={c.newsWobblePx} speed={c.newsWobbleSpeed} pointGapPx={c.newsPointGapPx} bulgePx={c.newsBulgePx} cornerInsetPx={c.newsCornerInsetPx} arrow={c.captionArrow} arrowCycleMs={c.captionArrowCycleMs} arrowIcon={c.captionArrowIcon} />
+                    <CloudNews date={news.date} title={news.title} href={news.href} onNavigate={leaveTo} wobblePx={c.newsWobblePx} speed={c.newsWobbleSpeed} pointGapPx={c.newsPointGapPx} bulgePx={c.newsBulgePx} cornerInsetPx={c.newsCornerInsetPx} marqueePxPerSec={c.newsMarqueePxPerSec} marqueeGapPx={c.newsMarqueeGapPx} arrow={c.captionArrow} arrowCycleMs={c.captionArrowCycleMs} arrowIcon={c.captionArrowIcon} />
                 )}
             </div>
 
@@ -356,9 +358,28 @@ const SETTLE_IN_RATE = 14;
 const SETTLE_OUT_RATE = 5;
 
 // ---- お知らせ: 白く塗った横長の枠。輪郭が雲のようにゆらぎ続ける（ROOMS のサムネイル枠と同じ波の作り） ----
-function CloudNews({ date, title, href, onNavigate, wobblePx, speed, pointGapPx, bulgePx, cornerInsetPx, arrow, arrowCycleMs, arrowIcon }: { arrow: string; arrowCycleMs: number; arrowIcon: string; bulgePx: number; cornerInsetPx: number; date: string; title: string; href: string; onNavigate: (href: string) => void; wobblePx: number; speed: number; pointGapPx: number }) {
+function CloudNews({ date, title, href, onNavigate, wobblePx, speed, pointGapPx, bulgePx, cornerInsetPx, marqueePxPerSec, marqueeGapPx, arrow, arrowCycleMs, arrowIcon }: { marqueePxPerSec: number; marqueeGapPx: number; arrow: string; arrowCycleMs: number; arrowIcon: string; bulgePx: number; cornerInsetPx: number; date: string; title: string; href: string; onNavigate: (href: string) => void; wobblePx: number; speed: number; pointGapPx: number }) {
     const boxRef = useRef<HTMLAnchorElement>(null);
     const glassRef = useRef<HTMLSpanElement>(null);
+    const viewRef = useRef<HTMLSpanElement>(null);
+    const copyRef = useRef<HTMLSpanElement>(null);
+    // タイトルが枠に収まらないときだけ横へ流す。shift = 1 周で動く距離（タイトル 1 本分 + 間隔）。0 なら流さない
+    const [shift, setShift] = useState(0);
+
+    useEffect(() => {
+        const view = viewRef.current;
+        const copy = copyRef.current;
+        if (!view || !copy) return;
+        const measure = () => {
+            const w = copy.offsetWidth;
+            setShift(w > view.clientWidth + 0.5 ? w + marqueeGapPx : 0);
+        };
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(view);
+        ro.observe(copy);
+        return () => ro.disconnect();
+    }, [title, marqueeGapPx]);
 
     useEffect(() => {
         const box = boxRef.current;
@@ -502,7 +523,16 @@ function CloudNews({ date, title, href, onNavigate, wobblePx, speed, pointGapPx,
             <span ref={glassRef} className="entrance__news-glass" aria-hidden="true" />
             <time className="entrance__news-date">{date}</time>
             <span className="entrance__news-line">
-                <span className="entrance__news-title">{title}</span>
+                <span ref={viewRef} className={shift ? 'entrance__news-title is-scrolling' : 'entrance__news-title'}>
+                    <span
+                        className="entrance__news-track"
+                        style={{ '--news-shift': `${shift}px`, '--news-gap': `${marqueeGapPx}px`, '--news-dur': `${shift / marqueePxPerSec}s` } as CSSProperties}
+                    >
+                        <span ref={copyRef} className="entrance__news-copy">{title}</span>
+                        {/* 途切れず回すための 2 本目（1 本目が流れ切る位置で頭がそろう） */}
+                        {shift > 0 && <span className="entrance__news-copy" aria-hidden="true">{title}</span>}
+                    </span>
+                </span>
                 {/* 押せる手がかり: 左下の写真キャプションと同じ、順に点灯する「>>>」 */}
                 {arrow && (
                     <span className="entrance__caption-arrow" aria-hidden="true" style={{ '--arrow-cycle': `${arrowCycleMs}ms` } as CSSProperties}>
