@@ -9,9 +9,19 @@ interface WobblyThumbnailProps {
     uid: string;
     initialDelay?: number;
     onLoaded?: () => void; // 画像の読み込みが終わった（失敗も含む）ときに 1 回呼ぶ
+    waveIndex?: number; // 一覧の中での順番（0 始まり）。渡すと、一定間隔でこの順にグニョグニョが伝わる
 }
 
-export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoaded }: WobblyThumbnailProps) {
+// 一定間隔で、一覧の上から順にグニョグニョを伝える（ROOMS 一覧）
+const WAVE = {
+    periodMs: 5000,   // 何ミリ秒おきに走らせるか
+    stepMs: 60,       // 隣のアイコンへ伝わるまでの時間差
+    inMs: 250,        // グニョグニョになるまで
+    outMs: 800,       // 四角に戻るまで
+    wobbleScale: 1.2, // ゆれの大きさ（ロールオーバー時と同じ）
+};
+
+export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoaded, waveIndex }: WobblyThumbnailProps) {
     const pathRef = useRef<SVGPathElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const imgRef = useRef<HTMLImageElement>(null);
@@ -160,15 +170,55 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
             easing: 'easeOutExpo'
         });
 
+        // 一定間隔の伝播: 全アイコンが同じ時計（ページを開いてからの経過時間）で periodMs ごとに区切り、
+        // 自分の順番 × stepMs だけ遅れて 1 回グニョッとして戻る。カーソルが乗っている間と、登場の途中は何もしない
+        let waveTimer = 0;
+        if (waveIndex !== undefined && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const pulse = () => {
+                const hovered = () => !!card && card.matches(':hover');
+                if (document.hidden || hovered() || !isSettled()) return;
+                anime.remove(state.current);
+                ensureRunning();
+                anime({
+                    targets: state.current,
+                    progress: 0,
+                    wobbleScale: WAVE.wobbleScale,
+                    duration: WAVE.inMs,
+                    easing: 'easeOutQuad',
+                    complete: () => {
+                        if (hovered()) return;
+                        anime({
+                            targets: state.current,
+                            progress: 1,
+                            wobbleScale: 0,
+                            duration: WAVE.outMs,
+                            easing: 'easeOutExpo'
+                        });
+                    }
+                });
+            };
+            const schedule = () => {
+                const now = performance.now();
+                const offset = waveIndex * WAVE.stepMs;
+                const next = (Math.floor((now - offset) / WAVE.periodMs) + 1) * WAVE.periodMs + offset;
+                waveTimer = window.setTimeout(() => {
+                    pulse();
+                    schedule();
+                }, next - now);
+            };
+            schedule();
+        }
+
         return () => {
             cancelAnimationFrame(animationFrameId);
+            window.clearTimeout(waveTimer);
             anime.remove(state.current);
             if (card) {
                 card.removeEventListener('mouseenter', handleMouseEnter);
                 card.removeEventListener('mouseleave', handleMouseLeave);
             }
         };
-    }, [initialDelay, id]);
+    }, [initialDelay, id, waveIndex]);
 
     return (
         <div
