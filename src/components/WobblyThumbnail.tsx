@@ -134,7 +134,16 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
             animationFrameId = requestAnimationFrame(update);
         }
 
+        // カーソルが一瞬通っただけでも反応が見えるように、乗ってから最低 HOVER_MIN_MS はグニョグニョを続ける
+        const HOVER_MIN_MS = 600;
+        // 余韻: カーソルが外れたあとも、この時間はグニョグニョを続けてから四角に戻る
+        const HOVER_AFTERGLOW_MS = 500;
+        let enteredAt = 0;
+        let leaveTimer = 0;
+
         const handleMouseEnter = () => {
+            window.clearTimeout(leaveTimer);
+            enteredAt = performance.now();
             anime.remove(state.current);
             ensureRunning();
             anime({
@@ -147,6 +156,13 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
         };
 
         const handleMouseLeave = () => {
+            window.clearTimeout(leaveTimer);
+            // 乗ってからの最低時間と、外れてからの余韻のうち、長い方だけ待ってから四角に戻す
+            const wait = Math.max(HOVER_AFTERGLOW_MS, HOVER_MIN_MS - (performance.now() - enteredAt));
+            leaveTimer = window.setTimeout(settle, wait);
+        };
+
+        const settle = () => {
             anime.remove(state.current);
             ensureRunning();
             anime({
@@ -219,6 +235,7 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
         return () => {
             cancelAnimationFrame(animationFrameId);
             window.clearTimeout(waveTimer);
+            window.clearTimeout(leaveTimer);
             anime.remove(state.current);
             if (card) {
                 card.removeEventListener('mouseenter', handleMouseEnter);
