@@ -77,7 +77,8 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
         // busyUntil: 伝播の 1 回分が終わる時刻。それまでは（まだ形が動き出していなくても）ループを止めない
         let busyUntil = 0;
         let revealed = false; // 最初の登場（円 → 四角）が終わったか
-        const isSettled = () => performance.now() >= busyUntil && state.current.progress >= 0.999 && state.current.wobbleScale <= 0.001;
+        let hovering = false; // カーソルが乗っている〜余韻が終わるまで
+        const isSettled = () => !hovering && performance.now() >= busyUntil && state.current.progress >= 0.999 && state.current.wobbleScale <= 0.001;
         const ensureRunning = () => {
             if (running) return;
             running = true;
@@ -144,6 +145,8 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
         const handleMouseEnter = () => {
             window.clearTimeout(leaveTimer);
             enteredAt = performance.now();
+            // 乗っている間（と余韻の間）は、形がまだ四角のままでも描画ループを止めない
+            hovering = true;
             anime.remove(state.current);
             ensureRunning();
             anime({
@@ -163,6 +166,7 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
         };
 
         const settle = () => {
+            hovering = false;
             anime.remove(state.current);
             ensureRunning();
             anime({
