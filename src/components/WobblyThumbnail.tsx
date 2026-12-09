@@ -14,7 +14,7 @@ interface WobblyThumbnailProps {
 
 // 一定間隔で、一覧の上から順にグニョグニョを伝える（ROOMS 一覧）
 const WAVE = {
-    periodMs: 5000,   // 何ミリ秒おきに走らせるか
+    periodMs: 9000,  // 何ミリ秒おきに走らせるか
     stepMs: 60,       // 隣のアイコンへ伝わるまでの時間差
     inMs: 250,        // グニョグニョになるまで
     outMs: 800,       // 四角に戻るまで
