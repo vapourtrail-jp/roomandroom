@@ -17,6 +17,7 @@ const WAVE = {
     periodMs: 9000,  // 何ミリ秒おきに走らせるか
     stepMs: 60,       // 隣のアイコンへ伝わるまでの時間差
     inMs: 250,        // グニョグニョになるまで
+    holdMs: 1050,     // グニョグニョのまま保つ時間
     outMs: 800,       // 四角に戻るまで
     wobbleScale: 1.2, // ゆれの大きさ（ロールオーバー時と同じ）
 };
@@ -181,7 +182,7 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
             const pulse = () => {
                 const hovered = () => !!card && card.matches(':hover');
                 if (document.hidden || hovered() || !revealed || state.current.progress < 0.99) return;
-                busyUntil = performance.now() + WAVE.inMs + WAVE.outMs + 200;
+                busyUntil = performance.now() + WAVE.inMs + WAVE.holdMs + WAVE.outMs + 200;
                 anime.remove(state.current);
                 ensureRunning();
                 anime({
@@ -197,6 +198,7 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
                             progress: 1,
                             wobbleScale: 0,
                             duration: WAVE.outMs,
+                            delay: WAVE.holdMs,
                             easing: 'easeOutExpo'
                         });
                     }
