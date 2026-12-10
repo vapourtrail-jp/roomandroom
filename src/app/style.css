@@ -697,7 +697,7 @@ a {
     display: flex;
     flex-direction: column;
     flex: 1;
-    justify-content: center;
+    justify-content: flex-start;
     max-width: 1200px;
     margin: 0 auto;
 }
@@ -726,7 +726,7 @@ a {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 1;
+    flex: none;
     width: 100%;
     min-height: auto;
 }
@@ -740,8 +740,10 @@ a {
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 512px;
-    /* 拡大後の高さに合わせる */
+    /* 全幅共通: 写真の枠は写真と同じ高さにする（最低の高さや、画面の縦の余りで枠を伸ばさない）。
+       余りは写真のまわりではなく、ページの下へ逃がす。写真の下の余白は margin で明示する */
+    min-height: 0;
+    margin-bottom: 17px;
 }
 
 
@@ -1097,20 +1099,8 @@ a {
         width: 100%;
     }
 
-    /* 写真の枠は写真と同じ高さにする（最低の高さや、画面の縦の余りで枠を伸ばさない）。
-       余りは写真のまわりではなく、ページの下へ逃がす。写真の下の余白は margin で明示する */
-    .room-photo-page {
-        justify-content: flex-start;
-    }
-
-    .room-photo-page__main {
-        flex: none;
-    }
-
     .room-photo-page__image-container {
         max-height: 620px;
-        min-height: 0;
-        margin-bottom: 17px;
     }
 
     .rooms-container {
