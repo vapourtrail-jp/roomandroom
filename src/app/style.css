@@ -1097,8 +1097,20 @@ a {
         width: 100%;
     }
 
+    /* 写真の枠は写真と同じ高さにする（最低の高さや、画面の縦の余りで枠を伸ばさない）。
+       余りは写真のまわりではなく、ページの下へ逃がす。写真の下の余白は margin で明示する */
+    .room-photo-page {
+        justify-content: flex-start;
+    }
+
+    .room-photo-page__main {
+        flex: none;
+    }
+
     .room-photo-page__image-container {
         max-height: 620px;
+        min-height: 0;
+        margin-bottom: 17px;
     }
 
     .rooms-container {
