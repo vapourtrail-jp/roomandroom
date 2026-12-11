@@ -1606,12 +1606,14 @@ a {
     cursor: pointer;
 }
 
-/* スマホ幅: 内容の長さに関係なく、左右 21px（ロゴと同じ）を残して幅いっぱいに広げる（上からの位置は同じ） */
+/* スマホ幅: 左寄せをやめ、画面の左右中央に置く（上からの位置は同じ）。
+   幅は内容に合わせ、左右 21px を残して最大まで広がる */
 @media screen and (max-width: 721px) {
     .entrance__news {
         left: 21px;
         right: 21px;
-        width: auto;
+        width: fit-content;
+        margin: 0 auto;
     }
 }
 
