@@ -239,7 +239,9 @@ a {
     z-index: 9999;
     /*ボタンを最前面に*/
     top: 0px;
-    right: 0px;
+    /* 線の右端が画面の右から 28px になる位置（PC のメニューの右余白と同じ）。
+       ボタン幅 56px のうち線は左から 21〜35px にあるので、7px 内側へ寄せる */
+    right: 7px;
     cursor: pointer;
     width: 56px;
     height: 56px;
