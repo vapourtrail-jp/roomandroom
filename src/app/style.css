@@ -1237,12 +1237,6 @@ a {
     }
 }
 
-@media screen and (max-width: 721px) {
-    .blog-detail-container {
-        margin: 14px 4px;
-    }
-}
-
 .blog-list {
     list-style: none;
     padding: 0;
@@ -1612,14 +1606,12 @@ a {
     cursor: pointer;
 }
 
-/* スマホ幅: 左寄せをやめ、画面の左右中央に置く（上からの位置は同じ）。
-   幅は内容に合わせ、左右 21px を残して最大まで広がる */
+/* スマホ幅: 内容の長さに関係なく、左右 21px（ロゴと同じ）を残して幅いっぱいに広げる（上からの位置は同じ） */
 @media screen and (max-width: 721px) {
     .entrance__news {
         left: 21px;
         right: 21px;
-        width: fit-content;
-        margin: 0 auto;
+        width: auto;
     }
 }
 
@@ -2049,8 +2041,10 @@ p.shop-lead {
     }
 }
 
+/* スマホ: 1 列。カードは最大 320px で、画面が狭いときは左右の余白（42px）の内側に縮める（固定幅だと右にはみ出していた） */
 @media screen and (max-width: 721px) {
     .shop-list {
+        grid-template-columns: minmax(0, 320px);
         justify-content: start;
     }
 }
@@ -2068,6 +2062,13 @@ p.shop-lead {
     width: 320px;
     color: inherit;
     text-decoration: none;
+}
+
+/* スマホ: カードを列の幅（最大 320px）に合わせる。上の width: 320px より後に置く */
+@media screen and (max-width: 721px) {
+    .shop-card {
+        width: 100%;
+    }
 }
 
 .shop-card:hover {
@@ -2116,12 +2117,6 @@ p.shop-lead {
     .shop-detail-container {
         width: 800px;
         margin: 21px auto;
-    }
-}
-
-@media screen and (max-width: 721px) {
-    .shop-detail-container {
-        margin: 14px 4px;
     }
 }
 
