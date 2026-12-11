@@ -57,11 +57,58 @@ export default function ShopDetail({ children, ...item }: Props) {
         [sizes, combos, color]
     );
 
+    // 色・サイズの固定リンク: /shop/スラッグ?color=…&size=…（値は SUZURI の name）。
+    // 選択肢の無い商品（hasColorOptions / hasSizeOptions が false）では、その部分を付けない
+    const useColorParam = hasColorOptions !== false;
+    const useSizeParam = hasSizeOptions !== false;
+
+    // 選んだ組み合わせを URL に書く。履歴には積まず、ページの再読み込みもしない
+    const writeUrl = (nextColor: string, nextSize: string) => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("color");
+        params.delete("size");
+        if (useColorParam && nextColor) params.set("color", nextColor);
+        if (useSizeParam && nextSize) params.set("size", nextSize);
+        const query = params.toString();
+        const next = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+        if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+            window.history.replaceState(window.history.state, "", next);
+        }
+    };
+
+    // ページを開いたとき、URL の組み合わせを選ぶ。存在しない・販売していない組み合わせなら無視して代表のまま
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (!params.has("color") && !params.has("size")) return;
+        const wantColor = params.get("color") ?? first?.color ?? "";
+        const wantSize = params.get("size") ?? first?.size ?? "";
+        // カラーだけ・サイズだけの指定なら、残りはそのカラー（サイズ）で販売している最初のものにする
+        const found =
+            combos.find((c) => c.color === wantColor && c.size === wantSize) ??
+            (params.has("size") ? undefined : combos.find((c) => c.color === wantColor)) ??
+            (params.has("color") ? undefined : combos.find((c) => c.size === wantSize));
+        const chosen = found ?? first;
+        if (!chosen) return;
+        setColor(chosen.color);
+        setSize(chosen.size);
+        // 無効な値が付いていたら、選んだ組み合わせの URL に直す
+        writeUrl(chosen.color, chosen.size);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const chooseColor = (next: string) => {
         setColor(next);
+        let nextSize = size;
         if (!combos.some((c) => c.color === next && c.size === size)) {
-            setSize(combos.find((c) => c.color === next)?.size ?? "");
+            nextSize = combos.find((c) => c.color === next)?.size ?? "";
+            setSize(nextSize);
         }
+        writeUrl(next, nextSize);
+    };
+
+    const chooseSize = (next: string) => {
+        setSize(next);
+        writeUrl(color, next);
     };
 
     const combo = combos.find((c) => c.color === color && c.size === size);
@@ -263,7 +310,7 @@ export default function ShopDetail({ children, ...item }: Props) {
                                         name="shop-size"
                                         value={s.name}
                                         checked={s.name === size}
-                                        onChange={() => setSize(s.name)}
+                                        onChange={() => chooseSize(s.name)}
                                     />{" "}
                                     {s.displayName}
                                 </label>

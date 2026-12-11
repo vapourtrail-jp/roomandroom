@@ -69,6 +69,9 @@ export default function Navigation() {
                     <li>
                         <Link href="/about" onClick={closeMenu}>ABOUT</Link>
                     </li>
+                    <li>
+                        <Link href="/shop" onClick={closeMenu}>SHOP</Link>
+                    </li>
                     {/* スマホメニューのみ: サイト URL の QR コード（public/qr.svg、https://www.roomandroom.org/） */}
                     <li className="menu-qr">
                         <a href="https://www.roomandroom.org/" onClick={closeMenu} aria-label="room and room. の QR コード">

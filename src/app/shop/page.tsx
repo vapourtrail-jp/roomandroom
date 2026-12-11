@@ -2,9 +2,20 @@ import { Metadata } from 'next';
 import ShopList, { type ShopListItem } from '@/components/ShopList';
 import { getShopItems } from '@/lib/shop';
 
+// SHOP の下では OGP に画像を出さない。openGraph と twitter を指定して、サイト共通の画像を受け継がないようにする
 export const metadata: Metadata = {
     title: 'SHOP',
     alternates: { canonical: '/shop' },
+    openGraph: {
+        type: 'website',
+        url: '/shop',
+        title: 'SHOP',
+        siteName: 'room and room.',
+    },
+    twitter: {
+        card: 'summary',
+        title: 'SHOP',
+    },
 };
 
 export default async function ShopPage() {
