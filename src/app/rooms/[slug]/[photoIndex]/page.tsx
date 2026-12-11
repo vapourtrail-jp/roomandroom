@@ -51,6 +51,8 @@ export async function generateMetadata(
         ...(description ? { description } : {}),
         openGraph: {
             type: 'website',
+            // ?ap=1 / ?z=1 付きで共有されても、このページの URL として扱わせる
+            url: `/rooms/${room.acf.room_no}/${photoIndex}`,
             title,
             siteName: 'room and room.',
             images: ogImages,
