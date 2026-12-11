@@ -1,7 +1,8 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ZoomableImage from '@/components/ZoomableImage';
 import LocalPhotoContainer from '@/components/LocalPhotoContainer';
-import { getAllRooms, padIndex, photoUrlOf } from '@/lib/rooms';
+import { getAllRooms, padIndex, photoUrlOf, thumbnailPhotoOf } from '@/lib/rooms';
 
 // ビルド時に全部屋 × 全写真（00 = PROFILE を含む）を書き出す
 export const dynamicParams = false;
@@ -16,6 +17,50 @@ export async function generateStaticParams() {
         }
     }
     return params;
+}
+
+// title と共有カード（OGP / X）。カードは小さい正方形サムネイル（summary）
+export async function generateMetadata(
+    { params }: { params: Promise<{ slug: string; photoIndex: string }> }
+): Promise<Metadata> {
+    const { slug, photoIndex } = await params;
+    const room = (await getAllRooms()).find(r => r.acf.room_no === slug);
+
+    if (!room) return {};
+
+    // 例: room*001 - 01 room by tanaka（主の名前が無ければ room*001 - 01）
+    const roomBy = room.acf.room_by?.trim();
+    const title = `room*${room.acf.room_no} - ${photoIndex}${roomBy ? ` room by ${roomBy}` : ''}`;
+
+    // 説明文: room の説明欄（room_desc）が入っていればそれを使う（160 字まで）。空ならサイト共通の文のまま
+    const desc = (room.acf.room_desc || '').replace(/\s+/g, ' ').trim();
+    const description = desc ? (desc.length > 160 ? desc.slice(0, 159).trimEnd() + '…' : desc) : undefined;
+
+    // そのページの写真。00（PROFILE）は一覧と同じサムネイル写真。取れなければサイト共通の画像
+    const currentIndex = parseInt(photoIndex, 10);
+    const item = currentIndex > 0 ? room.acf.room_photos?.[currentIndex - 1] : undefined;
+    const photo = item
+        ? (typeof item.room_photo === 'object' && item.room_photo?.url ? item.room_photo : null)
+        : thumbnailPhotoOf(room);
+    const imageUrl = photo?.url.replace(/^http:\/\//, 'https://');
+    const ogImages = imageUrl ? [{ url: imageUrl, width: photo?.width, height: photo?.height }] : [{ url: '/opengraph-image.jpg' }];
+    const twitterImages = imageUrl ? [imageUrl] : ['/twitter-image.jpg'];
+
+    return {
+        title,
+        ...(description ? { description } : {}),
+        openGraph: {
+            type: 'website',
+            title,
+            siteName: 'room and room.',
+            images: ogImages,
+        },
+        twitter: {
+            card: 'summary',
+            title,
+            images: twitterImages,
+        },
+    };
 }
 
 export default async function RoomPhotoPage({ params }: { params: Promise<{ slug: string; photoIndex: string }> }) {
