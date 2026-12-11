@@ -2193,9 +2193,9 @@ body.is-fixed .entrance ~ .l-footer .sns-icon img {
     color: #999;
 }
 
-/* 画像以外のまとまり。中身の幅のまま中央に置く */
+/* 画像以外のまとまり。説明の長さで幅が変わらないよう、全商品 800px に揃えて中央に置く */
 .shop-detail__body {
-    width: fit-content;
+    width: 800px;
     max-width: 100%;
     margin: 0 auto;
 }
@@ -2261,4 +2261,18 @@ body.is-fixed .entrance ~ .l-footer .sns-icon img {
 /* 一覧のカード（.shop-card:hover）と同じく、少し薄くする */
 .m-button--primary:hover {
     opacity: 0.8;
+}
+
+/* 詳細の本文（説明・注意書き）のリンクは購入ボタンと同じ青（共通の a { color:#999 } を上書き）。購入ボタンは除く */
+.shop-detail .content a:not(.m-button) {
+    display: inline;
+    font-size: inherit;
+    color: #0050ee;
+}
+
+/* ロールオーバーで反転（青地に白文字。BLOG 本文のリンクと同じ） */
+.shop-detail .content a:not(.m-button):hover,
+.shop-detail .content a:not(.m-button):focus-visible {
+    color: #fff;
+    background-color: #0050ee;
 }

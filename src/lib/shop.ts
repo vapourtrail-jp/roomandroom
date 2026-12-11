@@ -301,7 +301,8 @@ export function getShopItems(): Promise<ShopItem[]> {
             posts
                 .map(toShopItem)
                 .filter((item): item is ShopItem => item !== null)
-                .sort((a, b) => a.order - b.order || b.publishedAt.localeCompare(a.publishedAt))
+                // WP の並び順の小さい順。同じ並び順の中は SUZURI での公開日時の古い順
+                .sort((a, b) => a.order - b.order || a.publishedAt.localeCompare(b.publishedAt))
         );
     }
     return itemsPromise;
