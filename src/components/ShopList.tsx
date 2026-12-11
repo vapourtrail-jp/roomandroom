@@ -114,7 +114,7 @@ export default function ShopList({ items }: { items: ShopListItem[] }) {
                             <p className="shop-card__title">{item.title}</p>
                             <p className="shop-card__price">
                                 {item.available ? (
-                                    <ShopPrice priceWithTax={item.priceWithTax} discountedPriceWithTax={item.discountedPriceWithTax} />
+                                    <ShopPrice priceWithTax={item.priceWithTax} discountedPriceWithTax={item.discountedPriceWithTax} tax />
                                 ) : (
                                     "現在販売していません"
                                 )}
