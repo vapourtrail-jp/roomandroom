@@ -1141,10 +1141,6 @@ a {
         margin: 0 auto;
     }
 
-    .rooms-container {
-        margin: 21px 21px 21px;
-    }
-
     .blog-container {
         width: 600px !important;
         margin: 0 auto;
@@ -1155,6 +1151,15 @@ a {
         margin: 0 auto;
     }
 
+}
+
+/* PC（1025px 以上）: ROOMS / TAGS の一覧の余白。タブレットとスマホは 21px のまま。
+   width: 100% のままだと右の余白が効かずにはみ出すので auto にする */
+@media screen and (min-width: 1025px) {
+    .rooms-container {
+        width: auto;
+        margin: 21px 42px;
+    }
 }
 
 .about-container {
