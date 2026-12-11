@@ -30,7 +30,9 @@ export async function generateMetadata(
 
     // 例: room*001 - 01 room by tanaka（主の名前が無ければ room*001 - 01）
     const roomBy = room.acf.room_by?.trim();
-    const title = `room*${room.acf.room_no} - ${photoIndex}${roomBy ? ` room by ${roomBy}` : ''}`;
+    // 00（PROFILE）は番号を付けない: room*001 room by tanaka
+    const pageNo = parseInt(photoIndex, 10) > 0 ? ` - ${photoIndex}` : '';
+    const title = `room*${room.acf.room_no}${pageNo}${roomBy ? ` room by ${roomBy}` : ''}`;
 
     // 説明文: room の説明欄（room_desc）が入っていればそれを使う（160 字まで）。空ならサイト共通の文のまま
     const desc = (room.acf.room_desc || '').replace(/\s+/g, ' ').trim();
