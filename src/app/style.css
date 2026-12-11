@@ -1128,21 +1128,23 @@ a {
         gap: 60px 40px;
     }
 
+    /* ABOUT: BLOG と同じ幅（800px） */
     .p-about .title {
-        width: 600px;
+        width: 800px;
     }
 
     .p-about .content {
-        width: 600px;
+        width: 800px;
     }
 
     .about-container {
-        width: 600px;
+        width: 800px;
         margin: 0 auto;
     }
 
     .blog-container {
-        width: 600px !important;
+        /* 記事ページ（.blog-detail-container）と同じ幅 */
+        width: 800px !important;
         margin: 0 auto;
     }
 
@@ -1164,6 +1166,13 @@ a {
 
 .about-container {
     margin: 21px;
+}
+
+/* PC: ABOUT の枠を左右中央に置く（上の margin: 21px が PC 用の margin: 0 auto を上書きするため、ここで指定し直す） */
+@media screen and (min-width: 1025px) {
+    .about-container {
+        margin: 21px auto;
+    }
 }
 
 .home-container {
@@ -1211,7 +1220,7 @@ a {
     margin: 21px;
 }
 
-/* PC: 幅を固定した枠（一覧 600px・記事 800px）を左右中央に置く。
+/* PC: 幅を固定した枠（一覧・記事とも 800px）を左右中央に置く。
    上の margin: 21px が PC 用の margin: 0 auto を上書きして左寄せになっていたため、ここで指定し直す */
 @media screen and (min-width: 1025px) {
     .blog-container,
