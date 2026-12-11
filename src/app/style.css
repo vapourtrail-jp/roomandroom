@@ -2290,3 +2290,17 @@ p.shop-lead {
     color: #fff;
     background-color: #0050ee;
 }
+
+/* スマホ幅: ページの左右の余白を 35px にする（外側の main の 21px + 入れ物の 14px）。
+   BLOG の一覧と記事、ABOUT、SHOP の一覧と詳細。ROOMS・TAGS の一覧は対象外（42px のまま）。
+   各入れ物の margin: 21px より後に置く */
+@media screen and (max-width: 721px) {
+    .about-container,
+    .blog-container,
+    .blog-detail-container,
+    .shop-container,
+    .shop-detail-container {
+        margin-left: 14px;
+        margin-right: 14px;
+    }
+}
