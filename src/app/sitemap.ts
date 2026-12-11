@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next'
 import { blogHrefOf, getAllRooms, getPosts } from '@/lib/rooms'
+import { getShopItems } from '@/lib/shop'
 
 // output: 'export' ではメタデータルートも静的化を明示する
 export const dynamic = 'force-static'
@@ -12,16 +13,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const roomPaths = rooms.map((room) => `/rooms/${room.acf.room_no}/01`);
     const blogPaths = posts.map((post) => blogHrefOf(post, posts));
+    const shopItems = await getShopItems();
+    const shopPaths = shopItems.map((item) => `/shop/${item.slug}`);
 
     const staticPaths = [
         '',
         '/rooms',
         '/about',
         '/blog',
+        '/shop',
         '/tags',
     ];
 
-    const allPaths = [...staticPaths, ...roomPaths, ...blogPaths];
+    const allPaths = [...staticPaths, ...roomPaths, ...blogPaths, ...shopPaths];
 
     return allPaths.map((path) => ({
         url: `${BASE_URL}${path}`,

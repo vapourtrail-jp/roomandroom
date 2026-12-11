@@ -1,0 +1,291 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ShopPrice, useShopCurrent } from "@/components/ShopList";
+import { angleImageUrl, colorImageUrl, variantImageUrl, variantSuzuriUrl, type ShopItem } from "@/lib/shop";
+
+type Props = Pick<
+    ShopItem,
+    | "slug"
+    | "title"
+    | "typeName"
+    | "priceWithTax"
+    | "discountedPriceWithTax"
+    | "imageUrl"
+    | "fallbackImageUrl"
+    | "suzuriUrl"
+    | "variants"
+    | "currentPriceApplies"
+    | "sizeRestricted"
+    | "extraAngles"
+> & {
+    // 購入ボタンの下に続ける内容（説明・注意書き）
+    children?: ReactNode;
+};
+
+// 画像を切り替えるときのフェードの長さ（ミリ秒）。style.css の .shop-detail__image の transition と揃える
+const FADE_MS = 200;
+
+// SUZURI の商品ページ URL は …/{size}/{color} で終わる。代表の組み合わせをそこから読む
+function sampleSelection(suzuriUrl: string): { size: string; color: string } {
+    const parts = suzuriUrl.split("?")[0].split("/").filter(Boolean);
+    return { size: parts[parts.length - 2] ?? "", color: parts[parts.length - 1] ?? "" };
+}
+
+function pad(n: number): string {
+    return String(n).padStart(2, "0");
+}
+
+export default function ShopDetail({ children, ...item }: Props) {
+    const { colors, sizes, combos, hasSizeOptions, hasColorOptions } = item.variants;
+    // 画像の枚数。1 枚目は正面、2 枚目以降は「サイトに出す画像」で選んだアングル
+    const imageCount = 1 + item.extraAngles.length;
+    const current = useShopCurrent();
+
+    const sample = useMemo(() => sampleSelection(item.suzuriUrl), [item.suzuriUrl]);
+    const first = combos.find((c) => c.color === sample.color && c.size === sample.size) ?? combos[0];
+
+    const [color, setColor] = useState(first?.color ?? "");
+    const [size, setSize] = useState(first?.size ?? "");
+    // 何枚目の画像（アングル）を出しているか
+    const [angleIndex, setAngleIndex] = useState(0);
+
+    // 選んだカラーで販売しているサイズだけを選べるようにする
+    const sizesForColor = useMemo(
+        () => sizes.filter((s) => combos.some((c) => c.color === color && c.size === s.name)),
+        [sizes, combos, color]
+    );
+
+    const chooseColor = (next: string) => {
+        setColor(next);
+        if (!combos.some((c) => c.color === next && c.size === size)) {
+            setSize(combos.find((c) => c.color === next)?.size ?? "");
+        }
+    };
+
+    const combo = combos.find((c) => c.color === color && c.size === size);
+    const colorLabel = colors.find((c) => c.name === color)?.displayName ?? "";
+
+    // 選んだカラー・サイズ・アングルの画像。読み込めないときは、カラーごとの正面の画像（代表サイズ）に戻す
+    const fallbackImage = colorImageUrl(item.variants, color) || item.fallbackImageUrl || item.imageUrl;
+    const frontImage = variantImageUrl(item.variants, color, size) || fallbackImage;
+    const extraAngle = angleIndex > 0 ? item.extraAngles[angleIndex - 1] : undefined;
+    const wantedImage = (extraAngle && angleImageUrl(extraAngle, color, size)) || frontImage;
+
+    // 画像の切り替え: いまの画像をふわっと消し、次の画像を読み込んでからふわっと出す
+    const [shownImage, setShownImage] = useState(wantedImage);
+    const [fading, setFading] = useState(false);
+    // 画像が消えきっても次の画像がまだ読み込めていない間は、読み込み中のアイコンを出す
+    const [waiting, setWaiting] = useState(false);
+    // ページを開いたときの最初の画像が、まだ読み込めていない間も同じアイコンを出す
+    const [firstWaiting, setFirstWaiting] = useState(false);
+    const imageRef = useRef<HTMLImageElement>(null);
+    const shownRef = useRef(wantedImage);
+
+    useEffect(() => {
+        const img = imageRef.current;
+        // ブラウザで動き出した時点で読み込み済み（失敗も含む）なら出さない
+        if (!img || img.complete) return;
+        let finished = false;
+        const finish = () => {
+            finished = true;
+            setFirstWaiting(false);
+        };
+        // すぐ読み込める画像では出さないよう、切り替え時と同じだけ待ってから出す
+        const timer = setTimeout(() => {
+            if (!finished && !img.complete) setFirstWaiting(true);
+        }, FADE_MS);
+        img.addEventListener("load", finish);
+        img.addEventListener("error", finish);
+        return () => {
+            clearTimeout(timer);
+            img.removeEventListener("load", finish);
+            img.removeEventListener("error", finish);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (wantedImage === shownRef.current) {
+            setFading(false);
+            setWaiting(false);
+            return;
+        }
+        let cancelled = false;
+        let loaded = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const started = Date.now();
+        setFading(true);
+        // 消えきった時点でまだ読み込めていなければ、アイコンを出す（すぐ読み込める画像では出さない）
+        const waitTimer = setTimeout(() => {
+            if (!cancelled && !loaded) setWaiting(true);
+        }, FADE_MS);
+        const put = (url: string) => {
+            if (cancelled) return;
+            loaded = true;
+            // 消えきってから差し替える
+            timer = setTimeout(() => {
+                if (cancelled) return;
+                shownRef.current = url;
+                setShownImage(url);
+                setFading(false);
+                setWaiting(false);
+            }, Math.max(0, FADE_MS - (Date.now() - started)));
+        };
+        const pre = new Image();
+        pre.onload = () => put(wantedImage);
+        pre.onerror = () => put(fallbackImage);
+        pre.src = wantedImage;
+        return () => {
+            cancelled = true;
+            clearTimeout(waitTimer);
+            if (timer) clearTimeout(timer);
+        };
+    }, [wantedImage, fallbackImage]);
+
+    const step = (delta: number) => setAngleIndex((i) => (i + delta + imageCount) % imageCount);
+
+    // 窓口の値（代表の組み合わせの現在の価格）
+    const now = current?.get(item.slug);
+    const available = current ? now?.available === true : true;
+    // ビルド時の値と違っていれば、ページの価格が古い（cms が取り込み直してビルドするまでの間）
+    // 代表のサイズを選べなくしている商品は、窓口の価格と比べられないので対象外
+    const usable = item.currentPriceApplies ? now : undefined;
+    const outdated =
+        !!usable &&
+        (usable.priceWithTax !== item.priceWithTax || usable.discountedPriceWithTax !== item.discountedPriceWithTax);
+
+    const isSample = color === sample.color && size === sample.size;
+    const price =
+        usable && (isSample || !combo)
+            ? { priceWithTax: usable.priceWithTax, discountedPriceWithTax: usable.discountedPriceWithTax }
+            : combo ?? { priceWithTax: item.priceWithTax, discountedPriceWithTax: item.discountedPriceWithTax };
+
+    const buyUrl = variantSuzuriUrl(item.variants, color, size) || item.suzuriUrl;
+
+    // サイズの行を出すか（仕様書 3.10）。SUZURI にサイズ選択が無い商品は出さない。
+    // cms が hasSizeOptions を返すまでの間は、選べるサイズが 1 つのとき「サイズを絞った商品」だけサイズ名を出す
+    const showSingleSize =
+        sizesForColor.length === 1 && (hasSizeOptions === undefined ? item.sizeRestricted : hasSizeOptions);
+    const showSizeOptions = sizesForColor.length > 1 && hasSizeOptions !== false;
+
+    // カラーの行を出すか（仕様書 3.13）。SUZURI にカラー選択が無い商品は出さない。
+    // カラー選択がある商品で、販売停止で 1 色だけ残ったときは色名だけを出す
+    const showSingleColor = colors.length === 1 && hasColorOptions === true;
+    const showColorOptions = colors.length > 1 && hasColorOptions !== false;
+
+    return (
+        <article className="shop-detail">
+            <div className="shop-detail__media">
+                <img
+                    ref={imageRef}
+                    className="shop-detail__image"
+                    src={shownImage}
+                    width={500}
+                    height={500}
+                    alt={colorLabel ? `${item.title}（${colorLabel}）` : item.title}
+                    style={{ opacity: fading ? 0 : 1 }}
+                    onError={() => {
+                        if (shownImage !== fallbackImage) {
+                            shownRef.current = fallbackImage;
+                            setShownImage(fallbackImage);
+                        }
+                    }}
+                />
+                {(waiting || firstWaiting) && (
+                    <div className="shop-detail__loading" role="status" aria-label="画像を読み込み中">
+                        <span className="material-symbols-rounded shop-detail__loading-icon">progress_activity</span>
+                    </div>
+                )}
+            </div>
+
+            {imageCount > 1 && (
+                <div className="shop-detail__pager">
+                    <button type="button" className="shop-detail__pager-button" aria-label="前の画像" onClick={() => step(-1)}>
+                        <span className="material-symbols-rounded">arrow_circle_left</span>
+                    </button>
+                    <p className="shop-detail__pager-count">
+                        {pad(angleIndex + 1)} / {pad(imageCount)}
+                    </p>
+                    <button type="button" className="shop-detail__pager-button" aria-label="次の画像" onClick={() => step(1)}>
+                        <span className="material-symbols-rounded">arrow_circle_right</span>
+                    </button>
+                </div>
+            )}
+
+            <div className="shop-detail__body">
+                <header className="shop-detail__header">
+                    <h1 className="shop-detail__title">{item.title}</h1>
+                    <p className="shop-detail__meta">
+                        {item.typeName && `${item.typeName} / `}
+                        {available ? (
+                            <ShopPrice priceWithTax={price.priceWithTax} discountedPriceWithTax={price.discountedPriceWithTax} tax />
+                        ) : (
+                            "現在販売していません"
+                        )}
+                    </p>
+                </header>
+
+                <div className="content">
+                    {available && outdated && <p>価格が更新されています。最新の価格は SUZURI のページでご確認ください。</p>}
+
+                    {showSingleColor && <p>カラー：{colors[0].displayName}</p>}
+
+                    {showColorOptions && (
+                        <p>
+                            カラー
+                            <br />
+                            {colors.map((c) => (
+                                <label key={c.name} className="shop-detail__option">
+                                    <input
+                                        type="radio"
+                                        name="shop-color"
+                                        value={c.name}
+                                        checked={c.name === color}
+                                        onChange={() => chooseColor(c.name)}
+                                    />{" "}
+                                    {c.displayName}
+                                </label>
+                            ))}
+                        </p>
+                    )}
+
+                    {showSingleSize && <p>サイズ：{sizesForColor[0].displayName}</p>}
+
+                    {showSizeOptions && (
+                        <p>
+                            サイズ
+                            <br />
+                            {sizesForColor.map((s) => (
+                                <label key={s.name} className="shop-detail__option">
+                                    <input
+                                        type="radio"
+                                        name="shop-size"
+                                        value={s.name}
+                                        checked={s.name === size}
+                                        onChange={() => setSize(s.name)}
+                                    />{" "}
+                                    {s.displayName}
+                                </label>
+                            ))}
+                        </p>
+                    )}
+
+                    {available && (
+                        <p>
+                            <a href={buyUrl} className="m-button m-button--primary" target="_blank" rel="noopener noreferrer">
+                                SUZURI で購入する
+                            </a>
+                        </p>
+                    )}
+
+                    {children}
+                </div>
+
+                <footer className="shop-detail__footer">
+                    <Link href="/shop" className="back-link">&lt; BACK TO SHOP</Link>
+                </footer>
+            </div>
+        </article>
+    );
+}

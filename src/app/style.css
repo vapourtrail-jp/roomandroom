@@ -422,7 +422,7 @@ a {
 
 .content {
     font-size: 0.875rem;
-    line-height: 1.92;
+    line-height: 1.8;
     margin-top: 14px;
     letter-spacing: 0.024rem;
 }
@@ -1300,11 +1300,11 @@ a {
     margin: 0 0 14px;
 }
 
-/* 本文中のリンクはブラウザ標準の青、下線なし（共通の a { color:#999 } を上書き） */
+/* 本文中のリンクは SHOP の購入ボタンと同じ青、下線なし（共通の a { color:#999 } を上書き） */
 .blog-post__content a {
     display: inline;
     font-size: inherit;
-    color: #0000ee;
+    color: #0050ee;
     text-decoration: none;
 }
 
@@ -1316,7 +1316,7 @@ a {
 .blog-post__content a:hover,
 .blog-post__content a:focus-visible {
     color: #fff;
-    background-color: #0000ee;
+    background-color: #0050ee;
 }
 
 /* 画像を囲むリンクは色を変えない。インライン画像の下にできる隙間も消す（そこに背景色が見えるため） */
@@ -1996,4 +1996,269 @@ body.is-fixed .entrance ~ .l-footer .sns-icon img {
     body.is-fixed .entrance ~ .l-footer .menu-footer {
         display: block;
     }
+}
+
+/* SHOP: SUZURI の商品一覧と詳細（仕様は docs/shop-spec.md の 4.5）。
+   BLOG・ROOMS のクラスは借りず、SHOP 用のクラスで組む（値は ROOMS の一覧・BLOG の記事ページに合わせてある） */
+
+/* 一覧 */
+.shop-container {
+    margin: 21px;
+}
+
+@media screen and (min-width: 1025px) {
+    .shop-container {
+        margin: 21px 42px;
+    }
+}
+
+/* 横は最大 4 列（320px × 4 + 間 40px × 3 = 1400px） */
+.shop-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 320px);
+    justify-content: center;
+    gap: 40px;
+    list-style: none;
+    padding: 0;
+    max-width: 1400px;
+    margin: 42px auto;
+}
+
+@media screen and (min-width: 1025px) {
+    .shop-list {
+        gap: 60px 40px;
+    }
+}
+
+@media screen and (max-width: 721px) {
+    .shop-list {
+        justify-content: start;
+    }
+}
+
+.shop-list__item {
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    animation: cardFadeIn 0.8s ease forwards;
+}
+
+.shop-card {
+    display: flex;
+    flex-direction: column;
+    width: 320px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.shop-card:hover {
+    opacity: 0.8;
+}
+
+.shop-card__thumbnail {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+}
+
+.shop-card__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+}
+
+.shop-card__body {
+    padding: 14px 0 0;
+}
+
+.shop-card__title {
+    margin: 0 0 4px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    color: #333;
+}
+
+.shop-card__price {
+    margin: 0 0 2px;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.2;
+    color: #666;
+}
+
+/* 詳細 */
+.shop-detail-container {
+    margin: 21px;
+}
+
+@media screen and (min-width: 1025px) {
+    .shop-detail-container {
+        width: 800px;
+        margin: 21px auto;
+    }
+}
+
+@media screen and (max-width: 721px) {
+    .shop-detail-container {
+        margin: 14px 4px;
+    }
+}
+
+.shop-detail {
+    margin-top: 42px;
+}
+
+/* 読み込み前から正方形の場所を取っておく。transition は画像の切り替え（ShopDetail.tsx の FADE_MS と揃える） */
+/* 画像と読み込み中のアイコンを重ねる枠 */
+.shop-detail__media {
+    position: relative;
+    width: 500px;
+    max-width: 100%;
+    margin: 0 auto 14px;
+}
+
+.shop-detail__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    margin: 0;
+    transition: opacity 0.2s ease;
+}
+
+/* 画像の切り替えで読み込みに時間がかかるとき、画像の中心で回す。大きさと色は左右ボタンの矢印と同じ */
+.shop-detail__loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.shop-detail__loading-icon {
+    font-size: 21px;
+    color: #999;
+    animation: shopLoadingSpin 1s linear infinite;
+}
+
+@keyframes shopLoadingSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 画像が複数あるときの切り替え（前へ・枚数・次へ） */
+.shop-detail__pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    margin: 0 auto 14px;
+}
+
+.shop-detail__pager-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: #999;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.shop-detail__pager-button:hover {
+    color: #000;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.shop-detail__pager-button:active {
+    transform: scale(0.9);
+}
+
+.shop-detail__pager-button span {
+    font-size: 21px;
+}
+
+.shop-detail__pager-count {
+    margin: 0;
+    font-size: 14px;
+    color: #999;
+}
+
+/* 画像以外のまとまり。中身の幅のまま中央に置く */
+.shop-detail__body {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.shop-detail__header {
+    margin-bottom: 42px;
+}
+
+.shop-detail__title {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #333;
+    line-height: 1.4;
+}
+
+.shop-detail__meta {
+    font-size: 0.875rem;
+    color: #666;
+    margin-bottom: 8px;
+}
+
+/* カラー・サイズの選択肢 */
+.shop-detail__option {
+    margin-right: 14px;
+    white-space: nowrap;
+}
+
+/* 購入ボタン（.m-button--primary）と同じ青 */
+.shop-detail input[type="radio"] {
+    accent-color: #0050ee;
+}
+
+.shop-detail__footer {
+    border-top: 1px solid #eee;
+    padding-top: 28px;
+    margin-top: 56px;
+}
+
+/* m-button（snou design system 4.18.0 から書き出し。標準の primary） */
+.m-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 7px 14px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: normal;
+    line-height: 1;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    border-radius: .25rem;
+    transition: background-color .2s, opacity .2s;
+}
+
+.m-button--primary {
+    background-color: #0050ee;
+    color: #ffffff;
+}
+
+/* 一覧のカード（.shop-card:hover）と同じく、少し薄くする */
+.m-button--primary:hover {
+    opacity: 0.8;
 }
