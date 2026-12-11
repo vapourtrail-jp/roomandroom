@@ -697,7 +697,8 @@ a {
     display: flex;
     flex-direction: column;
     flex: 1;
-    justify-content: flex-start;
+    /* ①写真エリア + ②フッター をひとまとまりとして画面の上下中央に置く */
+    justify-content: center;
     max-width: 1200px;
     margin: 0 auto;
 }
@@ -725,10 +726,17 @@ a {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    /* ①写真エリア: 高さ固定 =（写真の枠 600px または 480px）+ 写真の下の余白 17px。
+       写真をクリックして縮小（.is-small）したときは 480px 側に切り替わる */
     flex: none;
+    height: calc(600px + 17px);
     width: 100%;
-    min-height: auto;
+    transition: height 0.3s ease-in-out;
+}
+
+.room-photo-page__main:has(.main-photo.is-small) {
+    height: calc(480px + 17px);
 }
 
 /* ナビゲーションコンテナ (PCでは非表示でも良いが、footer内に移設済み) */
@@ -740,8 +748,8 @@ a {
     display: flex;
     justify-content: center;
     align-items: center;
-    /* 全幅共通: 写真の枠は写真と同じ高さにする（最低の高さや、画面の縦の余りで枠を伸ばさない）。
-       余りは写真のまわりではなく、ページの下へ逃がす。写真の下の余白は margin で明示する */
+    /* 写真の枠: ①の高さから下の余白 17px を引いた残り（600px または 480px）。
+       写真はこの枠の中央に収まる。全幅共通 */
     min-height: 0;
     margin-bottom: 17px;
 }
@@ -812,6 +820,10 @@ a {
 
 .room-photo-page__footer {
     text-align: center;
+    /* ②フッター: 高さ固定（ページを移っても位置が変わらないようにする） */
+    flex: none;
+    height: 137px;
+    overflow: hidden;
 }
 
 .room-photo-page__footer .photo-counter {
@@ -1097,10 +1109,6 @@ a {
 
     .entry-content img {
         width: 100%;
-    }
-
-    .room-photo-page__image-container {
-        max-height: 620px;
     }
 
     .rooms-container {
