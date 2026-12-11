@@ -27,6 +27,14 @@ export default async function ShopPage() {
                 <h1 className="title">SHOP</h1>
             </div>
 
+            <p className="shop-lead">
+                「Sunday &amp; Coffee &amp; Internet &amp; My room.」は、
+                <a href="https://suzuri.jp/roomandroom/products" target="_blank" rel="noopener noreferrer">
+                    SUZURI
+                </a>
+                で購入できます。下の商品画面の「SUZURIで購入する」ボタンから詳細画面に遷移します。
+            </p>
+
             {listItems.length === 0 ? (
                 <p className="no-data">現在表示できる商品がありません。</p>
             ) : (

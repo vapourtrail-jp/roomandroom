@@ -274,7 +274,7 @@ export default function ShopDetail({ children, ...item }: Props) {
                     {available && (
                         <p>
                             <a href={buyUrl} className="m-button m-button--primary" target="_blank" rel="noopener noreferrer">
-                                SUZURI で購入する
+                                SUZURIで購入する
                             </a>
                         </p>
                     )}

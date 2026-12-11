@@ -2012,6 +2012,19 @@ body.is-fixed .entrance ~ .l-footer .sns-icon img {
     }
 }
 
+/* 一覧のタイトルの下の案内文。リンクは詳細の本文と同じ青（下線なし・ロールオーバーで反転） */
+.shop-lead a {
+    display: inline;
+    font-size: inherit;
+    color: #0050ee;
+}
+
+.shop-lead a:hover,
+.shop-lead a:focus-visible {
+    color: #fff;
+    background-color: #0050ee;
+}
+
 /* 横は最大 4 列（320px × 4 + 間 40px × 3 = 1400px） */
 .shop-list {
     display: grid;
