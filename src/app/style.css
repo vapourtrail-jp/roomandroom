@@ -1211,6 +1211,15 @@ a {
     margin: 21px;
 }
 
+/* PC: 幅を固定した枠（一覧 600px・記事 800px）を左右中央に置く。
+   上の margin: 21px が PC 用の margin: 0 auto を上書きして左寄せになっていたため、ここで指定し直す */
+@media screen and (min-width: 1025px) {
+    .blog-container,
+    .blog-detail-container {
+        margin: 21px auto;
+    }
+}
+
 @media screen and (max-width: 721px) {
     .blog-detail-container {
         margin: 14px 4px;
@@ -1243,6 +1252,11 @@ a {
     font-weight: 400;
     color: #666;
     line-height: 1.5;
+}
+
+/* 記事ページ: ページ名「BLOG」と記事の間隔（一覧ページのタイトルと一覧の間隔 42px と同じ） */
+.blog-detail-container > .title + .blog-post {
+    margin-top: 42px;
 }
 
 .blog-post__header {

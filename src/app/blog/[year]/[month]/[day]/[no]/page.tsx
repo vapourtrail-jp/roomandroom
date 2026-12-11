@@ -57,6 +57,7 @@ export default async function BlogPostPage({ params }: { params: Promise<BlogPat
 
     return (
         <div className="blog-detail-container">
+            <div className="title">BLOG</div>
             <article className="blog-post">
                 <header className="blog-post__header">
                     <time className="blog-post__date">
