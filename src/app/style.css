@@ -2013,6 +2013,12 @@ body.is-fixed .entrance ~ .l-footer .sns-icon img {
 }
 
 /* 一覧のタイトルの下の案内文。リンクは詳細の本文と同じ青（下線なし・ロールオーバーで反転） */
+p.shop-lead {
+    margin-top: 21px;
+    font-size: 14px;
+    color: #666;
+}
+
 .shop-lead a {
     display: inline;
     font-size: inherit;

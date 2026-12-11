@@ -43,7 +43,7 @@ export default async function ShopPage() {
                 <a href="https://suzuri.jp/roomandroom/products" target="_blank" rel="noopener noreferrer">
                     SUZURI
                 </a>
-                で購入できます。下の商品画面の「SUZURIで購入する」ボタンから詳細画面に遷移します。
+                で購入できます。
             </p>
 
             {listItems.length === 0 ? (
