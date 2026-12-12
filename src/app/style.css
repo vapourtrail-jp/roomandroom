@@ -2314,66 +2314,119 @@ p.shop-lead {
     }
 }
 
-/* SHOP 詳細: 左右のフリックで前後の商品へ（ShopSwipe.tsx、仕様書 4.3）。スマホだけ。
-   ページを四角柱の 1 面に見立てて縦の軸で回す。回している間だけ 3D にする（止まっているときは普段の表示のまま） */
-@media screen and (max-width: 721px) {
-    /* 回す面を画面の幅いっぱいにする（main の padding 21px と .shop-detail-container の margin 14px の外まで） */
+/* SHOP 詳細: 前後の商品へ回す（ShopSwipe.tsx、仕様書 4.3）。スマホ（1024px 以下）はフリック、PC は左右ボタンとカーソルキー。
+   商品の部分を四角柱の 1 面に見立てて縦の軸で回す。回している間だけ 3D にする（止まっているときは普段の表示のまま） */
+.shop-swipe {
+    position: relative;
+}
+
+.shop-swipe.is-turning {
+    perspective: 1200px;
+}
+
+/* 回している間、手前に来た面の角で横にスクロールできてしまわないようにする */
+main:has(.shop-swipe.is-turning) {
+    overflow-x: clip;
+}
+
+/* 回している間、手前に来た面の角が見出しの「SHOP」にかぶらないよう、見出しを面より上に重ねる */
+.shop-detail-container > .rooms-header {
+    position: relative;
+    z-index: 1;
+}
+
+.shop-swipe__cube {
+    position: relative;
+}
+
+.shop-swipe.is-turning .shop-swipe__cube {
+    transform-style: preserve-3d;
+}
+
+/* flow-root: 中の margin を面の内側に収め、表の面と左右の面で上下の位置を揃える */
+.shop-swipe__face {
+    display: flow-root;
+    background-color: #fff;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.shop-swipe.is-turning .shop-swipe__face--front {
+    transform: translateZ(var(--shop-half));
+}
+
+/* 左右の面（前後の商品）。商品が 2 つだけのときは、同じ商品の面（--both）を回す向きの側に置く */
+.shop-swipe__face--prev,
+.shop-swipe__face--next,
+.shop-swipe__face--both {
+    position: absolute;
+    top: var(--shop-side-top, 0);
+    left: 0;
+    right: 0;
+    visibility: hidden;
+}
+
+.shop-swipe.is-turning .shop-swipe__face--prev,
+.shop-swipe.is-turning .shop-swipe__face--next,
+.shop-swipe.is-turning .shop-swipe__face--both {
+    visibility: visible;
+}
+
+.shop-swipe__face--prev,
+.shop-swipe[data-dir="prev"] .shop-swipe__face--both {
+    transform: rotateY(-90deg) translateZ(var(--shop-half));
+}
+
+.shop-swipe__face--next,
+.shop-swipe[data-dir="next"] .shop-swipe__face--both {
+    transform: rotateY(90deg) translateZ(var(--shop-half));
+}
+
+/* スマホ: 回す面を画面の幅いっぱいにする（main の padding 21px と .shop-detail-container の margin の外まで） */
+@media screen and (max-width: 1024px) {
     .shop-swipe {
-        margin: 0 -35px;
+        margin: 0 -42px;
         overflow-x: clip;
         touch-action: pan-y pinch-zoom;
     }
 
-    .shop-swipe.is-turning {
-        perspective: 1200px;
-    }
-
-    .shop-swipe__cube {
-        position: relative;
-    }
-
-    .shop-swipe.is-turning .shop-swipe__cube {
-        transform-style: preserve-3d;
-    }
-
-    /* flow-root: 中の margin を面の内側に収め、表の面と左右の面で上下の位置を揃える */
     .shop-swipe__face {
-        display: flow-root;
+        padding: 0 42px;
+    }
+}
+
+/* 721px 以下は .shop-detail-container の左右の margin が 14px */
+@media screen and (max-width: 721px) {
+    .shop-swipe {
+        margin: 0 -35px;
+    }
+
+    .shop-swipe__face {
         padding: 0 35px;
-        background-color: #fff;
-        backface-visibility: hidden;
-        -webkit-backface-visibility: hidden;
     }
+}
 
-    .shop-swipe.is-turning .shop-swipe__face--front {
-        transform: translateZ(var(--shop-half));
-    }
+/* PC: 左右ボタン。main の左右の端、商品画像の上下の中央（位置は ShopSwipe.tsx が入れる）。回す面の外にあるので回らない */
+.shop-swipe__nav {
+    position: absolute;
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #cccccc;
+    cursor: pointer;
+    line-height: 1;
+    transform: translateY(-50%);
+}
 
-    /* 左右の面（前後の商品）。商品が 2 つだけのときは、同じ商品の面（--both）を回す向きの側に置く */
-    .shop-swipe__face--prev,
-    .shop-swipe__face--next,
-    .shop-swipe__face--both {
-        position: absolute;
-        top: var(--shop-side-top, 0);
-        left: 0;
-        right: 0;
-        visibility: hidden;
-    }
+.shop-swipe__nav .material-symbols-rounded {
+    display: block;
+    font-size: 35px;
+}
 
-    .shop-swipe.is-turning .shop-swipe__face--prev,
-    .shop-swipe.is-turning .shop-swipe__face--next,
-    .shop-swipe.is-turning .shop-swipe__face--both {
-        visibility: visible;
-    }
-
-    .shop-swipe__face--prev,
-    .shop-swipe[data-dir="prev"] .shop-swipe__face--both {
-        transform: rotateY(-90deg) translateZ(var(--shop-half));
-    }
-
-    .shop-swipe__face--next,
-    .shop-swipe[data-dir="next"] .shop-swipe__face--both {
-        transform: rotateY(90deg) translateZ(var(--shop-half));
+@media screen and (max-width: 1024px) {
+    .shop-swipe__nav {
+        display: none;
     }
 }
 

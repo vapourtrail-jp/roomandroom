@@ -15,8 +15,8 @@ type Props = {
 
 type Role = "front" | "prev" | "next" | "both";
 
-// フリックで前後の商品に移るのはスマホだけ（仕様書 4.3）
-const MOBILE_QUERY = "(max-width: 721px)";
+// スマホ（フリック）と PC（左右ボタン・カーソルキー）の境目。ハンバーガーメニューが切り替わる幅（仕様書 4.3）
+const MOBILE_QUERY = "(max-width: 1024px)";
 // 一度フリックしたら案内を出さないための記録
 const HINT_KEY = "rar-shop-swipe-hint";
 // 案内をタップしたときに消えるまでの長さ（ミリ秒）
@@ -57,11 +57,15 @@ export default function ShopSwipe({ slug, children }: Props) {
     const hintRef = useRef<HTMLDivElement>(null);
     const spotRef = useRef<HTMLSpanElement>(null);
     // 案内のレイヤーの上で始まったフリックも、同じ処理で回すための受け渡し
+    // PC の左右ボタン・カーソルキーからも、同じ回転の処理を呼ぶ
     const handlersRef = useRef<{
         onStart: (e: TouchEvent) => void;
         onMove: (e: TouchEvent) => void;
         onEnd: () => void;
+        turn: (dir: "prev" | "next") => void;
     } | null>(null);
+    const prevButtonRef = useRef<HTMLButtonElement>(null);
+    const nextButtonRef = useRef<HTMLButtonElement>(null);
 
     const [mobile, setMobile] = useState(false);
     const [data, setData] = useState<ShopSwipeData | null>(null);
@@ -71,7 +75,8 @@ export default function ShopSwipe({ slug, children }: Props) {
 
     const items = data?.items ?? [];
     const index = items.findIndex((i) => i.face.slug === current);
-    const enabled = mobile && items.length > 1 && index >= 0;
+    // 前後の商品へ回せるか（スマホはフリック、PC は左右ボタンとカーソルキー）
+    const enabled = items.length > 1 && index >= 0;
     const prev = enabled ? items[(index - 1 + items.length) % items.length] : null;
     const next = enabled ? items[(index + 1) % items.length] : null;
 
@@ -93,9 +98,9 @@ export default function ShopSwipe({ slug, children }: Props) {
         if (urlSlug && urlSlug !== slug) window.location.reload();
     }, [slug]);
 
-    // スマホでだけ、全商品のデータを読む（1 回読めば、ブラウザが覚えておく）
+    // 全商品のデータを読む（1 回読めば、ブラウザが覚えておく）
     useEffect(() => {
-        if (!mobile || data) return;
+        if (data) return;
         let cancelled = false;
         fetch(SHOP_SWIPE_DATA_URL)
             .then((res) => (res.ok ? (res.json() as Promise<ShopSwipeData>) : null))
@@ -103,16 +108,16 @@ export default function ShopSwipe({ slug, children }: Props) {
                 if (!cancelled && json && Array.isArray(json.items)) setData(json);
             })
             .catch(() => {
-                // 読めないときはフリックで回さない（普段の詳細ページのまま）
+                // 読めないときは回さない（普段の詳細ページのまま）
             });
         return () => {
             cancelled = true;
         };
-    }, [mobile, data]);
+    }, [data]);
 
-    // 初めて詳細ページを開いた人にだけ案内を出す
+    // 初めて詳細ページを開いた人にだけ案内を出す（スマホだけ）
     useEffect(() => {
-        if (!enabled) {
+        if (!enabled || !mobile) {
             setHint(false);
             return;
         }
@@ -125,7 +130,7 @@ export default function ShopSwipe({ slug, children }: Props) {
         setHint(!seen);
         // 案内を出すかどうかは、ページを開いたときに 1 回だけ決める
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [enabled]);
+    }, [enabled, mobile]);
 
     // ブラウザの戻る・進むで、表の面をその URL の商品にする
     useEffect(() => {
@@ -260,11 +265,31 @@ export default function ShopSwipe({ slug, children }: Props) {
             }, TURN_MS);
         };
 
-        handlersRef.current = { onStart, onMove, onEnd };
-        wrap.addEventListener("touchstart", onStart, { passive: true });
-        wrap.addEventListener("touchmove", onMove, { passive: false });
-        wrap.addEventListener("touchend", onEnd);
-        wrap.addEventListener("touchcancel", onEnd);
+        // PC の左右ボタン・カーソルキー: 回り切るまで自動で回し、移ったら商品名にフォーカスを移す
+        const turn = (dir: "prev" | "next") => {
+            if (busy) return;
+            busy = true;
+            begin();
+            wrap.dataset.dir = dir;
+            // 角度 0 の状態をブラウザに確定させてから回す（そうしないと、回る動きにならずに一気に変わる）
+            void cube.getBoundingClientRect();
+            setAngle(dir === "next" ? -90 : 90, true);
+            timer = setTimeout(() => {
+                finish(dir);
+                busy = false;
+                wrap.querySelector<HTMLElement>(".shop-swipe__face--front .shop-detail__title")?.focus({
+                    preventScroll: true,
+                });
+            }, TURN_MS);
+        };
+
+        handlersRef.current = { onStart, onMove, onEnd, turn };
+        if (mobile) {
+            wrap.addEventListener("touchstart", onStart, { passive: true });
+            wrap.addEventListener("touchmove", onMove, { passive: false });
+            wrap.addEventListener("touchend", onEnd);
+            wrap.addEventListener("touchcancel", onEnd);
+        }
         return () => {
             handlersRef.current = null;
             if (timer) clearTimeout(timer);
@@ -274,7 +299,51 @@ export default function ShopSwipe({ slug, children }: Props) {
             wrap.removeEventListener("touchcancel", onEnd);
             reset();
         };
-    }, [enabled]);
+    }, [enabled, mobile]);
+
+    // PC: 左右のカーソルキーでも切り替える（仕様書 4.3）
+    useEffect(() => {
+        if (!enabled || mobile) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            // フォーム部品（ラジオボタンなど）では、左右キーは部品の操作に使う
+            const el = e.target as HTMLElement | null;
+            if (el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) return;
+            // メニューを開いている間は切り替えない
+            if (document.body.classList.contains("is-fixed")) return;
+            e.preventDefault();
+            handlersRef.current?.turn(e.key === "ArrowRight" ? "next" : "prev");
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [enabled, mobile]);
+
+    // PC: 左右ボタンを main の左右の端、商品画像の上下の中央に置く。ボタンは回す面の外にあるので回らない
+    useEffect(() => {
+        if (!enabled || mobile) return;
+        const place = () => {
+            const wrap = wrapRef.current;
+            const main = wrap?.closest("main");
+            const media = wrap?.querySelector(".shop-swipe__face--front .shop-detail__media");
+            const prevBtn = prevButtonRef.current;
+            const nextBtn = nextButtonRef.current;
+            if (!wrap || !main || !media || !prevBtn || !nextBtn) return;
+            const w = wrap.getBoundingClientRect();
+            const m = main.getBoundingClientRect();
+            const style = window.getComputedStyle(main);
+            const left = m.left + parseFloat(style.paddingLeft) - w.left;
+            const right = m.right - parseFloat(style.paddingRight) - w.left;
+            const r = media.getBoundingClientRect();
+            const top = r.top + r.height / 2 - w.top;
+            prevBtn.style.left = `${left}px`;
+            nextBtn.style.left = `${right - nextBtn.offsetWidth}px`;
+            prevBtn.style.top = nextBtn.style.top = `${top}px`;
+        };
+        place();
+        window.addEventListener("resize", place);
+        return () => window.removeEventListener("resize", place);
+    }, [enabled, mobile, current]);
 
     // 案内のレイヤーは指を受け止める（タップで消すため）。その上で始まったフリックも回す
     useEffect(() => {
@@ -355,6 +424,29 @@ export default function ShopSwipe({ slug, children }: Props) {
                         );
                     })}
                 </div>
+
+                {enabled && !mobile && (
+                    <>
+                        <button
+                            ref={prevButtonRef}
+                            type="button"
+                            className="shop-swipe__nav shop-swipe__nav--prev"
+                            aria-label="前の商品"
+                            onClick={() => handlersRef.current?.turn("prev")}
+                        >
+                            <span className="material-symbols-rounded">keyboard_double_arrow_left</span>
+                        </button>
+                        <button
+                            ref={nextButtonRef}
+                            type="button"
+                            className="shop-swipe__nav shop-swipe__nav--next"
+                            aria-label="次の商品"
+                            onClick={() => handlersRef.current?.turn("next")}
+                        >
+                            <span className="material-symbols-rounded">keyboard_double_arrow_right</span>
+                        </button>
+                    </>
+                )}
             </div>
 
             {/* main が重なりの順を区切っているので、ヘッダーの上までおおえるよう body の直下に出す */}

@@ -284,7 +284,10 @@ export default function ShopDetail({ children, ...item }: Props) {
 
             <div className="shop-detail__body">
                 <header className="shop-detail__header">
-                    <h1 className="shop-detail__title">{item.title}</h1>
+                    {/* tabIndex: PC で前後の商品に移ったとき、ここにフォーカスを移す（ShopSwipe.tsx） */}
+                    <h1 className="shop-detail__title" tabIndex={-1}>
+                        {item.title}
+                    </h1>
                     <p className="shop-detail__meta">
                         {item.typeName && `${item.typeName} / `}
                         {available ? (
