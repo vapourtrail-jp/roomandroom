@@ -74,6 +74,24 @@ export function variantSuzuriUrl(variants: ShopVariants, color: string, size: st
     return variants.urlTemplate && color && size ? fillTemplate(variants.urlTemplate, size, color) : '';
 }
 
+// SUZURI の商品ページ URL は …/{size}/{color} で終わる。代表の組み合わせをそこから読む
+export function sampleSelection(suzuriUrl: string): { size: string; color: string } {
+    const parts = suzuriUrl.split("?")[0].split("/").filter(Boolean);
+    return { size: parts[parts.length - 2] ?? "", color: parts[parts.length - 1] ?? "" };
+}
+
+/** 代表の組み合わせで開く詳細ページの URL（/shop/スラッグ?color=…&size=…。選択肢の無いほうは付けない） */
+export function shopItemUrl(item: { slug: string; suzuriUrl: string; variants: ShopVariants }): string {
+    const { combos, hasColorOptions, hasSizeOptions } = item.variants;
+    const sample = sampleSelection(item.suzuriUrl);
+    const first = combos.find((c) => c.color === sample.color && c.size === sample.size) ?? combos[0];
+    const params = new URLSearchParams();
+    if (first && hasColorOptions !== false && first.color) params.set("color", first.color);
+    if (first && hasSizeOptions !== false && first.size) params.set("size", first.size);
+    const query = params.toString();
+    return `/shop/${item.slug}${query ? `?${query}` : ""}`;
+}
+
 export interface ShopItem {
     slug: string;
     // SUZURI の商品名そのまま

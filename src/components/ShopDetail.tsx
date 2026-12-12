@@ -1,9 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ShopPrice, useShopCurrent } from "@/components/ShopList";
-import { angleImageUrl, colorImageUrl, variantImageUrl, variantSuzuriUrl, type ShopItem } from "@/lib/shop";
+import {
+    angleImageUrl,
+    colorImageUrl,
+    sampleSelection,
+    variantImageUrl,
+    variantSuzuriUrl,
+    type ShopItem,
+} from "@/lib/shop";
 
 type Props = Pick<
     ShopItem,
@@ -22,26 +29,24 @@ type Props = Pick<
 > & {
     // 購入ボタンの下に続ける内容（説明・注意書き）
     children?: ReactNode;
+    // フリックで回すときに裏の面に出す前後の商品。URL を読み書きせず、窓口の価格も取りに行かない
+    preview?: boolean;
 };
 
 // 画像を切り替えるときのフェードの長さ（ミリ秒）。style.css の .shop-detail__image の transition と揃える
 const FADE_MS = 200;
 
-// SUZURI の商品ページ URL は …/{size}/{color} で終わる。代表の組み合わせをそこから読む
-function sampleSelection(suzuriUrl: string): { size: string; color: string } {
-    const parts = suzuriUrl.split("?")[0].split("/").filter(Boolean);
-    return { size: parts[parts.length - 2] ?? "", color: parts[parts.length - 1] ?? "" };
-}
-
 function pad(n: number): string {
     return String(n).padStart(2, "0");
 }
 
-export default function ShopDetail({ children, ...item }: Props) {
+export default function ShopDetail({ children, preview = false, ...item }: Props) {
     const { colors, sizes, combos, hasSizeOptions, hasColorOptions } = item.variants;
     // 画像の枚数。1 枚目は正面、2 枚目以降は「サイトに出す画像」で選んだアングル
     const imageCount = 1 + item.extraAngles.length;
-    const current = useShopCurrent();
+    const current = useShopCurrent(!preview);
+    // 前後の商品も同じページに置くので、ラジオボタンの name が重ならないようにする
+    const radioId = useId();
 
     const sample = useMemo(() => sampleSelection(item.suzuriUrl), [item.suzuriUrl]);
     const first = combos.find((c) => c.color === sample.color && c.size === sample.size) ?? combos[0];
@@ -64,6 +69,7 @@ export default function ShopDetail({ children, ...item }: Props) {
 
     // 選んだ組み合わせを URL に書く。履歴には積まず、ページの再読み込みもしない
     const writeUrl = (nextColor: string, nextSize: string) => {
+        if (preview) return;
         const params = new URLSearchParams(window.location.search);
         params.delete("color");
         params.delete("size");
@@ -78,6 +84,7 @@ export default function ShopDetail({ children, ...item }: Props) {
 
     // ページを開いたとき、URL の組み合わせを選ぶ。存在しない・販売していない組み合わせなら無視して代表のまま
     useEffect(() => {
+        if (preview) return;
         const params = new URLSearchParams(window.location.search);
         if (!params.has("color") && !params.has("size")) return;
         const wantColor = params.get("color") ?? first?.color ?? "";
@@ -286,7 +293,7 @@ export default function ShopDetail({ children, ...item }: Props) {
                                 <label key={c.name} className="shop-detail__option">
                                     <input
                                         type="radio"
-                                        name="shop-color"
+                                        name={`shop-color${radioId}`}
                                         value={c.name}
                                         checked={c.name === color}
                                         onChange={() => chooseColor(c.name)}
@@ -307,7 +314,7 @@ export default function ShopDetail({ children, ...item }: Props) {
                                 <label key={s.name} className="shop-detail__option">
                                     <input
                                         type="radio"
-                                        name="shop-size"
+                                        name={`shop-size${radioId}`}
                                         value={s.name}
                                         checked={s.name === size}
                                         onChange={() => chooseSize(s.name)}

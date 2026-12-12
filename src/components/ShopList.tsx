@@ -8,10 +8,11 @@ import { SHOP_CURRENT_URL, type ShopCurrent, type ShopCurrentItem, type ShopItem
  * 価格の窓口（cms）から、現在の価格・セール・販売状況を取る。
  * 取れるまで、または失敗したときは null（ビルド時の値のまま表示する）。
  */
-export function useShopCurrent(): Map<string, ShopCurrentItem> | null {
+export function useShopCurrent(enabled = true): Map<string, ShopCurrentItem> | null {
     const [current, setCurrent] = useState<Map<string, ShopCurrentItem> | null>(null);
 
     useEffect(() => {
+        if (!enabled) return;
         let cancelled = false;
         fetch(SHOP_CURRENT_URL)
             .then((res) => (res.ok ? (res.json() as Promise<ShopCurrent>) : null))
@@ -25,7 +26,7 @@ export function useShopCurrent(): Map<string, ShopCurrentItem> | null {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [enabled]);
 
     return current;
 }

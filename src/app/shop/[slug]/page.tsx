@@ -1,8 +1,9 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import ShopDetail from '@/components/ShopDetail';
+import ShopFace, { toShopFaceData } from '@/components/ShopFace';
+import ShopSwipe from '@/components/ShopSwipe';
 import { htmlToText } from '@/lib/rooms';
-import { getShopItemBySlug, getShopItems, getShopNotice } from '@/lib/shop';
+import { getShopItemBySlug, getShopItems, getShopNotice, shopItemUrl } from '@/lib/shop';
 
 export const dynamicParams = false;
 
@@ -56,32 +57,18 @@ export default async function ShopItemPage({ params }: { params: Promise<Params>
     // 全商品共通の注意書き
     const notice = await getShopNotice();
 
-    return (
-        <div className="shop-detail-container">
-            <div className="rooms-header">
-                <h1 className="title">SHOP</h1>
-            </div>
+    // フリックで移る前後の商品。順番は一覧と同じで、端からは反対の端へ回り込む（仕様書 4.3）
+    const items = await getShopItems();
+    const index = items.findIndex((i) => i.slug === item.slug);
+    const neighbor = (offset: number) => {
+        const it = items[(index + offset + items.length) % items.length];
+        return { url: shopItemUrl(it), face: toShopFaceData(it) };
+    };
+    const hasNeighbors = items.length > 1 && index >= 0;
 
-            <ShopDetail
-                slug={item.slug}
-                title={item.title}
-                typeName={item.typeName}
-                priceWithTax={item.priceWithTax}
-                discountedPriceWithTax={item.discountedPriceWithTax}
-                imageUrl={item.imageUrl}
-                fallbackImageUrl={item.fallbackImageUrl}
-                suzuriUrl={item.suzuriUrl}
-                // アングルの一覧は全部は要らないので、ブラウザへは出すものだけを渡す
-                variants={{ ...item.variants, angles: [] }}
-                currentPriceApplies={item.currentPriceApplies}
-                sizeRestricted={item.sizeRestricted}
-                extraAngles={item.extraAngles}
-            >
-                {/* 説明 → 商品ごとの注意書き → 共通の注意書き。見出しは付けない */}
-                {item.descriptionHtml && <div dangerouslySetInnerHTML={{ __html: item.descriptionHtml }} />}
-                {item.noticeHtml && <div dangerouslySetInnerHTML={{ __html: item.noticeHtml }} />}
-                {notice && <div dangerouslySetInnerHTML={{ __html: notice }} />}
-            </ShopDetail>
-        </div>
+    return (
+        <ShopSwipe prev={hasNeighbors ? neighbor(-1) : null} next={hasNeighbors ? neighbor(1) : null} notice={notice}>
+            <ShopFace face={toShopFaceData(item)} notice={notice} />
+        </ShopSwipe>
     );
 }

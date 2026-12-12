@@ -2306,3 +2306,89 @@ p.shop-lead {
         margin-right: 14px;
     }
 }
+
+/* SHOP 詳細: 左右のフリックで前後の商品へ（ShopSwipe.tsx、仕様書 4.3）。スマホだけ。
+   ページを四角柱の 1 面に見立てて縦の軸で回す。回している間だけ 3D にする（止まっているときは普段の表示のまま） */
+@media screen and (max-width: 721px) {
+    /* 回す面を画面の幅いっぱいにする（main の左右の padding 21px の外まで） */
+    .shop-swipe {
+        margin: 0 -21px;
+        overflow-x: clip;
+        touch-action: pan-y pinch-zoom;
+    }
+
+    .shop-swipe.is-turning {
+        perspective: 1200px;
+    }
+
+    .shop-swipe__cube {
+        position: relative;
+    }
+
+    .shop-swipe.is-turning .shop-swipe__cube {
+        transform-style: preserve-3d;
+    }
+
+    /* flow-root: 中の margin を面の内側に収め、表の面と左右の面で上下の位置を揃える */
+    .shop-swipe__face {
+        display: flow-root;
+        padding: 0 21px;
+        background-color: #fff;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+    }
+
+    .shop-swipe.is-turning .shop-swipe__face--front {
+        transform: translateZ(var(--shop-half));
+    }
+
+    .shop-swipe__face--side {
+        position: absolute;
+        top: var(--shop-side-top, 0);
+        left: 0;
+        right: 0;
+        visibility: hidden;
+    }
+
+    .shop-swipe.is-turning .shop-swipe__face--side {
+        visibility: visible;
+    }
+
+    .shop-swipe__face--prev {
+        transform: rotateY(-90deg) translateZ(var(--shop-half));
+    }
+
+    .shop-swipe__face--next {
+        transform: rotateY(90deg) translateZ(var(--shop-half));
+    }
+}
+
+/* 初めて詳細ページを開いたときの、フリックの案内。指は下の画面に通す（フリックしたら消える） */
+.shop-swipe-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.5);
+    pointer-events: none;
+}
+
+/* ワイパーのように、下の支点を中心に円弧を描いて左右に動かす */
+.shop-swipe-hint .shop-swipe-hint__icon {
+    font-size: 96px;
+    color: #fff;
+    transform-origin: 50% 160%;
+    animation: shop-swipe-hint 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes shop-swipe-hint {
+    from {
+        transform: rotate(-30deg);
+    }
+
+    to {
+        transform: rotate(30deg);
+    }
+}
