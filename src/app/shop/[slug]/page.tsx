@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ShopFace from '@/components/ShopFace';
 import ShopSwipe from '@/components/ShopSwipe';
@@ -63,6 +64,7 @@ export default async function ShopItemPage({ params }: { params: Promise<Params>
         <div className="shop-detail-container">
             <div className="rooms-header">
                 <h1 className="title">SHOP</h1>
+                <Link href="/shop" className="shop-back">BACK TO SHOP</Link>
             </div>
 
             <ShopSwipe slug={item.slug}>

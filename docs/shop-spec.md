@@ -444,7 +444,7 @@ cms の動き:
   - 画像が消えきっても次の画像がまだ読み込めていないときは、画像の場所の中心に読み込み中のアイコン（Material Symbols Rounded の `progress_activity`、21px、`#999`、1 秒で 1 回転）を回して出す。読み込めたら消す。ページを開いたときの最初の画像も、0.2 秒たっても読み込めていなければ同じアイコンを出す。すぐ読み込める画像（一度見た画像など）では出さない。ページを開いたときの最初の画像には付けない。
 - カラーとサイズの選択はラジオボタン。
 - 購入ボタンは snou design system（4.18.0）から書き出した `m-button m-button--primary`（標準サイズ）。使う分（`.m-button`、`.m-button--primary`、そのホバー）だけを style.css に入れる。
-- クラス: `shop-detail-container` > `shop-detail`（`shop-detail__image`、`shop-detail__pager`、`shop-detail__pager-button`、`shop-detail__pager-count`、`shop-detail__body`、`shop-detail__header`、`shop-detail__title`、`shop-detail__meta`）。一覧へ戻るリンク（BACK TO SHOP）は置かない。
+- クラス: `shop-detail-container` > `shop-detail`（`shop-detail__image`、`shop-detail__pager`、`shop-detail__pager-button`、`shop-detail__pager-count`、`shop-detail__body`、`shop-detail__header`、`shop-detail__title`、`shop-detail__meta`）。一覧へ戻るリンク「BACK TO SHOP」（`shop-back`）は、見出しの「SHOP」の右端に青文字で置く（本文の下には置かない）。
 
 色（2026-12-11 に決定）:
 

@@ -2288,6 +2288,20 @@ p.shop-lead {
     color: #0050ee;
 }
 
+/* 詳細の見出しの右端の、一覧へ戻るリンク。青文字（下線なし・ロールオーバーで反転。一覧の案内文のリンクと同じ）。
+   大きさは前の BACK TO SHOP（.back-link）と同じ 0.75rem */
+.shop-detail-container > .rooms-header .shop-back {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: #0050ee;
+}
+
+.shop-detail-container > .rooms-header .shop-back:hover,
+.shop-detail-container > .rooms-header .shop-back:focus-visible {
+    color: #fff;
+    background-color: #0050ee;
+}
+
 /* ロールオーバーで反転（青地に白文字。BLOG 本文のリンクと同じ） */
 .shop-detail .content a:not(.m-button):hover,
 .shop-detail .content a:not(.m-button):focus-visible {
