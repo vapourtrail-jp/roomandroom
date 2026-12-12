@@ -2329,10 +2329,23 @@ main:has(.shop-swipe.is-turning) {
     overflow-x: clip;
 }
 
-/* 回している間、手前に来た面の角が見出しの「SHOP」にかぶらないよう、見出しを面より上に重ねる */
-.shop-detail-container > .rooms-header {
+/* 回している間、手前に来た面の角が見出しの「SHOP」と BACK TO SHOP にかぶらないよう、面より上に重ねる */
+.shop-detail-container > .rooms-header,
+.shop-detail-container > .shop-detail__footer {
     position: relative;
     z-index: 1;
+}
+
+/* BACK TO SHOP を面の外に出しても、本文の最後との間を前と同じ（footer の margin-top の 56px）にする。
+   面は flow-root なので、最後の段落の margin が面の中に残って間が広がるため */
+.shop-swipe__face .shop-detail__body > .content > :last-child,
+.shop-swipe__face .shop-detail__body > .content > :last-child > :last-child {
+    margin-bottom: 0;
+}
+
+/* PC で前後の商品に移ったとき、商品名にフォーカスを移す（読み上げのため）。見た目の枠は出さない */
+.shop-detail__title:focus {
+    outline: none;
 }
 
 .shop-swipe__cube {

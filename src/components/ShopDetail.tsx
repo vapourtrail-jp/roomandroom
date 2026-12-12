@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ShopPrice, useShopCurrent } from "@/components/ShopList";
 import {
@@ -353,10 +352,7 @@ export default function ShopDetail({ children, ...item }: Props) {
 
                     {children}
                 </div>
-
-                <footer className="shop-detail__footer">
-                    <Link href="/shop" className="back-link">&lt; BACK TO SHOP</Link>
-                </footer>
+                {/* BACK TO SHOP は回さないので、ここには入れない（page.tsx が面の外に置く） */}
             </div>
         </article>
     );
