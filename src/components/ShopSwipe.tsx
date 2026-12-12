@@ -325,7 +325,7 @@ export default function ShopSwipe({ slug, children }: Props) {
         const place = () => {
             const wrap = wrapRef.current;
             const main = wrap?.closest("main");
-            const media = wrap?.querySelector(".shop-swipe__face--front .shop-detail__media");
+            const media = wrap?.querySelector<HTMLElement>(".shop-swipe__face--front .shop-detail__media");
             const prevBtn = prevButtonRef.current;
             const nextBtn = nextButtonRef.current;
             if (!wrap || !main || !media || !prevBtn || !nextBtn) return;
@@ -334,8 +334,9 @@ export default function ShopSwipe({ slug, children }: Props) {
             const style = window.getComputedStyle(main);
             const left = m.left + parseFloat(style.paddingLeft) - w.left;
             const right = m.right - parseFloat(style.paddingRight) - w.left;
-            const r = media.getBoundingClientRect();
-            const top = r.top + r.height / 2 - w.top;
+            // 縦は画面上の位置ではなく、回す箱（cube）の中の位置で測る。
+            // 回り切った直後は、まだ 3D の表示が残っていて、画面上の位置で測るとずれるため
+            const top = media.offsetTop + media.offsetHeight / 2;
             prevBtn.style.left = `${left}px`;
             nextBtn.style.left = `${right - nextBtn.offsetWidth}px`;
             prevBtn.style.top = nextBtn.style.top = `${top}px`;
