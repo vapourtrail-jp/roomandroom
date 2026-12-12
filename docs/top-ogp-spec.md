@@ -52,7 +52,7 @@
   - 説明文 → `og:description`・`twitter:description`
   - 画像 → `og:image`・`twitter:image`（幅・高さも付ける）
   - カードの種類 → `twitter:card`
-- タイトル・説明文が未入力のときは、そのタグを出さない。
+- タイトル・説明文が未入力のときは、ページの `<title>` と description の値で埋める（Next.js が空の OGP をこの値で埋めるため。2026-12-12 に「タグを出さない」から変更）。
 - 画像は、ROOMS の写真と同じく、WP の画像の URL をそのまま使う（サイト側にコピーしない）。
 - 画像が未選択のとき、または窓口が読めないときは、今の画像（`opengraph-image.jpg`・`twitter-image.jpg`）と `summary_large_image` を使う。
 - 窓口が読めないときは、タイトル・説明文も今の値を使う（ビルドを止めない）。
