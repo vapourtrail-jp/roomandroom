@@ -2385,6 +2385,13 @@ p.shop-lead {
     z-index: 10000;
     background-color: rgba(255, 255, 255, 0.5);
     touch-action: pan-y pinch-zoom;
+    /* タップしたら、ふわっと消す（ShopSwipe.tsx の HINT_FADE_MS と揃える） */
+    transition: opacity 0.3s ease-out;
+}
+
+.shop-swipe-hint.is-leaving {
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* スマホのメニューを開いている間（Navigation.tsx が body に is-fixed を付ける）は出さない */

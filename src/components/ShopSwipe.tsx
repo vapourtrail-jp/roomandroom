@@ -19,6 +19,8 @@ type Role = "front" | "prev" | "next" | "both";
 const MOBILE_QUERY = "(max-width: 721px)";
 // 一度フリックしたら案内を出さないための記録
 const HINT_KEY = "rar-shop-swipe-hint";
+// 案内をタップしたときに消えるまでの長さ（ミリ秒）
+const HINT_FADE_MS = 300;
 // 指を離してから回り切る（戻る）までの長さ（ミリ秒）
 const TURN_MS = 350;
 // 縦か横かを決めるまでの動き（px）
@@ -362,9 +364,11 @@ export default function ShopSwipe({ slug, children }: Props) {
                         ref={hintRef}
                         className="shop-swipe-hint"
                         aria-hidden="true"
-                        onClick={() => {
+                        onClick={(e) => {
                             rememberHint();
-                            setHint(false);
+                            // ふわっと消してから取り除く（長さは style.css の .shop-swipe-hint の transition と揃える）
+                            e.currentTarget.classList.add("is-leaving");
+                            setTimeout(() => setHint(false), HINT_FADE_MS);
                         }}
                     >
                         <span ref={spotRef} className="shop-swipe-hint__spot">
