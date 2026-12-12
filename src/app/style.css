@@ -2047,7 +2047,8 @@ p.shop-lead {
 @media screen and (max-width: 721px) {
     .shop-list {
         grid-template-columns: minmax(0, 320px);
-        justify-content: start;
+        /* 画面が 320px より広いときは、カードを真ん中に置く（余りを右にまとめない） */
+        justify-content: center;
     }
 }
 
@@ -2234,6 +2235,12 @@ p.shop-lead {
 }
 
 /* カラー・サイズの選択肢 */
+/* カラー・サイズの選択肢。ラベルの文字の上でも選べるので、全体で指のカーソルにする */
+.shop-detail__option,
+.shop-detail input[type="radio"] {
+    cursor: pointer;
+}
+
 .shop-detail__option {
     margin-right: 14px;
     white-space: nowrap;
@@ -2378,6 +2385,11 @@ p.shop-lead {
     z-index: 10000;
     background-color: rgba(255, 255, 255, 0.5);
     touch-action: pan-y pinch-zoom;
+}
+
+/* スマホのメニューを開いている間（Navigation.tsx が body に is-fixed を付ける）は出さない */
+body.is-fixed .shop-swipe-hint {
+    display: none;
 }
 
 /* アイコンの置き場所。中心を商品画像の中央に合わせる（位置は ShopSwipe.tsx が入れる） */
