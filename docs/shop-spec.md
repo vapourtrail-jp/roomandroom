@@ -384,7 +384,7 @@ cms の動き:
 
 - スマホと PC の境目は、ハンバーガーメニューが切り替わる幅（1024px 以下がスマホ、1025px 以上が PC）。
 - 順番は一覧と同じ。端の商品からは反対の端へ回り込む。
-- 商品の部分を四角柱の 1 面に見立て、縦の軸で回す。見出しの「SHOP」と下の「BACK TO SHOP」は回さず、回している間も面より上に重ねる。前後の商品はあらかじめ裏の面に用意しておく。
+- 商品の部分を四角柱の 1 面に見立て、縦の軸で回す。見出しの「SHOP」は回さず、回している間も面より上に重ねる。前後の商品はあらかじめ裏の面に用意しておく。
 - 回り切ったら、裏の面をそのまま表にして、URL と title だけを書き換える（ページは読み込み直さない）。前後の商品のデータは、ビルド時に書き出す `/shop/items.json`（全商品分）から、スマホでも PC でも読む。
 - 詳細ページは、サイトを開いて最初の表示だけフェードインする。一覧など他のページから入ったときと、詳細どうしの移動ではフェードしない（PageTransition）。
 - 移ると URL は `/shop/次の商品のスラッグ` に変わり、ブラウザの戻る・進むで前後の商品に戻れる（表の面がその URL の商品と組み合わせになる）。
@@ -421,7 +421,7 @@ cms の動き:
 
 - ページ見出しは、他のページと同じ `<div class="rooms-header"><h1 class="title">SHOP</h1></div>`。一覧・詳細の両方に付ける。
 - それ以外は SHOP 用のクラス（`shop-…`）で組む。ROOMS・BLOG 用のクラス（`rooms-container`、`l-list`、`room-card…`、`blog-detail-container`、`blog-post…`）は使わない。値は ROOMS の一覧・BLOG の記事から写す。
-- 例外として、共通クラスの `content`（本文の文字の大きさと行間。ABOUT・BLOG でも使用）と `back-link`（一覧へ戻るリンク）は使う。
+- 例外として、共通クラスの `content`（本文の文字の大きさと行間。ABOUT・BLOG でも使用）は使う。
 
 一覧:
 
@@ -444,7 +444,7 @@ cms の動き:
   - 画像が消えきっても次の画像がまだ読み込めていないときは、画像の場所の中心に読み込み中のアイコン（Material Symbols Rounded の `progress_activity`、21px、`#999`、1 秒で 1 回転）を回して出す。読み込めたら消す。ページを開いたときの最初の画像も、0.2 秒たっても読み込めていなければ同じアイコンを出す。すぐ読み込める画像（一度見た画像など）では出さない。ページを開いたときの最初の画像には付けない。
 - カラーとサイズの選択はラジオボタン。
 - 購入ボタンは snou design system（4.18.0）から書き出した `m-button m-button--primary`（標準サイズ）。使う分（`.m-button`、`.m-button--primary`、そのホバー）だけを style.css に入れる。
-- クラス: `shop-detail-container` > `shop-detail`（`shop-detail__image`、`shop-detail__pager`、`shop-detail__pager-button`、`shop-detail__pager-count`、`shop-detail__body`、`shop-detail__header`、`shop-detail__title`、`shop-detail__meta`、`shop-detail__footer`）。
+- クラス: `shop-detail-container` > `shop-detail`（`shop-detail__image`、`shop-detail__pager`、`shop-detail__pager-button`、`shop-detail__pager-count`、`shop-detail__body`、`shop-detail__header`、`shop-detail__title`、`shop-detail__meta`）。一覧へ戻るリンク（BACK TO SHOP）は置かない。
 
 色（2026-12-11 に決定）:
 

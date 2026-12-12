@@ -351,9 +351,7 @@ export default function ShopDetail({ children, ...item }: Props) {
                     )}
 
                     {children}
-                </div>
-                {/* BACK TO SHOP は回さないので、ここには入れない（page.tsx が面の外に置く） */}
-            </div>
+                </div>            </div>
         </article>
     );
 }
