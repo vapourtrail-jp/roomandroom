@@ -2317,9 +2317,9 @@ p.shop-lead {
 /* SHOP 詳細: 左右のフリックで前後の商品へ（ShopSwipe.tsx、仕様書 4.3）。スマホだけ。
    ページを四角柱の 1 面に見立てて縦の軸で回す。回している間だけ 3D にする（止まっているときは普段の表示のまま） */
 @media screen and (max-width: 721px) {
-    /* 回す面を画面の幅いっぱいにする（main の左右の padding 21px の外まで） */
+    /* 回す面を画面の幅いっぱいにする（main の padding 21px と .shop-detail-container の margin 14px の外まで） */
     .shop-swipe {
-        margin: 0 -21px;
+        margin: 0 -35px;
         overflow-x: clip;
         touch-action: pan-y pinch-zoom;
     }
@@ -2339,7 +2339,7 @@ p.shop-lead {
     /* flow-root: 中の margin を面の内側に収め、表の面と左右の面で上下の位置を揃える */
     .shop-swipe__face {
         display: flow-root;
-        padding: 0 21px;
+        padding: 0 35px;
         background-color: #fff;
         backface-visibility: hidden;
         -webkit-backface-visibility: hidden;

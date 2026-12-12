@@ -58,9 +58,16 @@ export default async function ShopItemPage({ params }: { params: Promise<Params>
     const notice = await getShopNotice();
 
     // スマホでは左右のフリックで前後の商品へ回す（仕様書 4.3）。前後の商品は /shop/items.json から読む
+    // 見出しの「SHOP」は回さないので、回す部分（ShopSwipe）の外に置く
     return (
-        <ShopSwipe slug={item.slug}>
-            <ShopFace face={toShopFaceData(item)} notice={notice} />
-        </ShopSwipe>
+        <div className="shop-detail-container">
+            <div className="rooms-header">
+                <h1 className="title">SHOP</h1>
+            </div>
+
+            <ShopSwipe slug={item.slug}>
+                <ShopFace face={toShopFaceData(item)} notice={notice} />
+            </ShopSwipe>
+        </div>
     );
 }

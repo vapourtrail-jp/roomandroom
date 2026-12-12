@@ -85,7 +85,8 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
             animationFrameId = requestAnimationFrame(update);
         };
 
-        function update() {
+        // いまの形を 1 回描く
+        function draw() {
             const s = state.current;
             s.time += 0.016;
             const t = s.time;
@@ -128,6 +129,10 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
                 pathRef.current.setAttribute('d', d);
                 pathRef.current.setAttribute('transform', 'scale(0.01)');
             }
+        }
+
+        function update() {
+            draw();
             if (isSettled()) {
                 running = false;
                 return;
@@ -178,7 +183,10 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
             });
         };
 
-        ensureRunning();
+        // カードは自分の順番（initialDelay）まで透明なので、それまでは最初の形を描いておくだけにして、
+        // 描画ループは順番が来てから回す（全部のサムネイルが一斉に動くと、スマホでは重くてタップが効きにくくなる）
+        draw();
+        const startTimer = window.setTimeout(ensureRunning, initialDelay * 1000);
         const isMouse = window.matchMedia('(pointer: fine)').matches;
         if (isMouse && card) {
             card.addEventListener('mouseenter', handleMouseEnter);
@@ -238,6 +246,7 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
 
         return () => {
             cancelAnimationFrame(animationFrameId);
+            window.clearTimeout(startTimer);
             window.clearTimeout(waveTimer);
             window.clearTimeout(leaveTimer);
             anime.remove(state.current);

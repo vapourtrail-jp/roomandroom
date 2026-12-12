@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import WobblyThumbnail from '@/components/WobblyThumbnail';
 import RevealProgress from '@/components/RevealProgress';
 import type { RoomListItem } from '@/lib/rooms';
@@ -11,6 +11,13 @@ export type { RoomListItem };
 interface RoomsListProps {
     rooms: RoomListItem[]; // room_no 昇順
     basePath?: string; // 並び替え時に書き換える URL のパス（'/' または '/rooms'）
+}
+
+// 進み具合を受け取って、バーだけを描き直す
+function ProgressBar({ subscribe }: { subscribe: (fn: (p: number) => void) => () => void }) {
+    const [progress, setProgress] = useState(0);
+    useEffect(() => subscribe(setProgress), [subscribe]);
+    return <RevealProgress progress={progress} />;
 }
 
 export default function RoomsList({ rooms, basePath = '/rooms' }: RoomsListProps) {
@@ -24,33 +31,56 @@ export default function RoomsList({ rooms, basePath = '/rooms' }: RoomsListProps
         return () => window.removeEventListener('popstate', read);
     }, []);
 
-    const handleToggle = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        e.preventDefault();
-        const next = !isAsc;
-        setIsAsc(next);
-        setRevealedIds(new Set());
-        setLoadedIds(new Set());
-        window.history.pushState(null, '', `${basePath}?sort=${next ? 'asc' : 'desc'}`);
-    };
-
     const sorted = [...rooms].sort((a, b) => {
         const noA = parseInt(a.roomNo || '0', 10);
         const noB = parseInt(b.roomNo || '0', 10);
         return isAsc ? noA - noB : noB - noA;
     });
 
-    // プログレス: 画像の読み込み完了数と、登場アニメーションの完了数を別々に数え、遅い方をバーに出す
-    const [loadedIds, setLoadedIds] = useState<Set<number>>(() => new Set());
-    const [revealedIds, setRevealedIds] = useState<Set<number>>(() => new Set());
-    const markLoaded = useCallback((id: number) => setLoadedIds((s) => (s.has(id) ? s : new Set(s).add(id))), []);
-    const markRevealed = useCallback((id: number) => setRevealedIds((s) => (s.has(id) ? s : new Set(s).add(id))), []);
+    // プログレス: 画像の読み込み完了数と、登場アニメーションの完了数を別々に数え、遅い方をバーに出す。
+    // 数えるたびに一覧全体を描き直すと、スマホでは重くてタップが効きにくくなるので、
+    // 数は ref に持ち、バー（ProgressBar）だけを描き直す
     const total = sorted.length;
-    const progress = total === 0 ? 1 : Math.min(loadedIds.size, revealedIds.size) / total;
+    const totalRef = useRef(total);
+    totalRef.current = total;
+    const loadedRef = useRef<Set<number>>(new Set());
+    const revealedRef = useRef<Set<number>>(new Set());
+    const listenerRef = useRef<((p: number) => void) | null>(null);
+    const currentProgress = () =>
+        totalRef.current === 0 ? 1 : Math.min(loadedRef.current.size, revealedRef.current.size) / totalRef.current;
+    const report = useCallback(() => listenerRef.current?.(currentProgress()), []);
+    const subscribe = useCallback((fn: (p: number) => void) => {
+        listenerRef.current = fn;
+        fn(currentProgress());
+        return () => {
+            if (listenerRef.current === fn) listenerRef.current = null;
+        };
+    }, []);
+    const markLoaded = useCallback((id: number) => {
+        if (loadedRef.current.has(id)) return;
+        loadedRef.current.add(id);
+        report();
+    }, [report]);
+    const markRevealed = useCallback((id: number) => {
+        if (revealedRef.current.has(id)) return;
+        revealedRef.current.add(id);
+        report();
+    }, [report]);
+
+    const handleToggle = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        e.preventDefault();
+        const next = !isAsc;
+        setIsAsc(next);
+        loadedRef.current = new Set();
+        revealedRef.current = new Set();
+        report();
+        window.history.pushState(null, '', `${basePath}?sort=${next ? 'asc' : 'desc'}`);
+    };
 
     return (
         <div className="rooms-container">
             {/* 並び替えでサムネイルが出直すので、そのたびにバーも最初から */}
-            <RevealProgress progress={progress} />
+            <ProgressBar subscribe={subscribe} />
             <div className="rooms-header">
                 <h1 className="title">ROOMS</h1>
                 <a
