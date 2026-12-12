@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ShopPrice, useShopCurrent } from "@/components/ShopList";
 import {
     angleImageUrl,
@@ -29,9 +29,13 @@ type Props = Pick<
 > & {
     // 購入ボタンの下に続ける内容（説明・注意書き）
     children?: ReactNode;
-    // フリックで回すときに裏の面に出す前後の商品。URL を読み書きせず、窓口の価格も取りに行かない
-    preview?: boolean;
 };
+
+/**
+ * フリックで回す四角柱の、裏の面（前後の商品）に置かれているか（ShopSwipe.tsx が渡す）。
+ * 裏の面では URL を読み書きせず、窓口の価格も取りに行かない。裏に回ったら代表の組み合わせに戻す
+ */
+export const ShopPreviewContext = createContext(false);
 
 // 画像を切り替えるときのフェードの長さ（ミリ秒）。style.css の .shop-detail__image の transition と揃える
 const FADE_MS = 200;
@@ -40,7 +44,8 @@ function pad(n: number): string {
     return String(n).padStart(2, "0");
 }
 
-export default function ShopDetail({ children, preview = false, ...item }: Props) {
+export default function ShopDetail({ children, ...item }: Props) {
+    const preview = useContext(ShopPreviewContext);
     const { colors, sizes, combos, hasSizeOptions, hasColorOptions } = item.variants;
     // 画像の枚数。1 枚目は正面、2 枚目以降は「サイトに出す画像」で選んだアングル
     const imageCount = 1 + item.extraAngles.length;
@@ -82,7 +87,8 @@ export default function ShopDetail({ children, preview = false, ...item }: Props
         }
     };
 
-    // ページを開いたとき、URL の組み合わせを選ぶ。存在しない・販売していない組み合わせなら無視して代表のまま
+    // ページを開いたとき（フリックや戻る・進むで表の面に来たときも）、URL の組み合わせを選ぶ。
+    // 存在しない・販売していない組み合わせなら無視して代表のまま
     useEffect(() => {
         if (preview) return;
         const params = new URLSearchParams(window.location.search);
@@ -101,7 +107,16 @@ export default function ShopDetail({ children, preview = false, ...item }: Props
         // 無効な値が付いていたら、選んだ組み合わせの URL に直す
         writeUrl(chosen.color, chosen.size);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [preview]);
+
+    // 裏の面に回ったら、代表の組み合わせと正面の画像に戻す（次に表へ来たとき、代表で開くように）
+    useEffect(() => {
+        if (!preview) return;
+        setColor(first?.color ?? "");
+        setSize(first?.size ?? "");
+        setAngleIndex(0);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [preview]);
 
     const chooseColor = (next: string) => {
         setColor(next);

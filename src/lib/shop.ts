@@ -347,3 +347,55 @@ export function getShopNotice(): Promise<string> {
 export function effectivePrice(price: { priceWithTax: number; discountedPriceWithTax: number | null }): number {
     return price.discountedPriceWithTax ?? price.priceWithTax;
 }
+
+/** 詳細ページの title（「%s | room and room.」の %s の部分。generateMetadata と同じ） */
+export function shopPageTitle(item: { title: string; typeName: string }): string {
+    return item.typeName ? `${item.title} / ${item.typeName}` : item.title;
+}
+
+// 詳細ページ 1 枚分に要るもの。フリックで回す前後の商品にも使う
+export type ShopFaceData = Pick<
+    ShopItem,
+    | 'slug'
+    | 'title'
+    | 'typeName'
+    | 'priceWithTax'
+    | 'discountedPriceWithTax'
+    | 'imageUrl'
+    | 'fallbackImageUrl'
+    | 'suzuriUrl'
+    | 'variants'
+    | 'currentPriceApplies'
+    | 'sizeRestricted'
+    | 'extraAngles'
+    | 'descriptionHtml'
+    | 'noticeHtml'
+>;
+
+export function toShopFaceData(item: ShopItem): ShopFaceData {
+    return {
+        slug: item.slug,
+        title: item.title,
+        typeName: item.typeName,
+        priceWithTax: item.priceWithTax,
+        discountedPriceWithTax: item.discountedPriceWithTax,
+        imageUrl: item.imageUrl,
+        fallbackImageUrl: item.fallbackImageUrl,
+        suzuriUrl: item.suzuriUrl,
+        // アングルの一覧は全部は要らないので、ブラウザへは出すものだけを渡す
+        variants: { ...item.variants, angles: [] },
+        currentPriceApplies: item.currentPriceApplies,
+        sizeRestricted: item.sizeRestricted,
+        extraAngles: item.extraAngles,
+        descriptionHtml: item.descriptionHtml,
+        noticeHtml: item.noticeHtml,
+    };
+}
+
+/** /shop/items.json の中身。スマホの詳細ページが、フリックで回す前後の商品をここから読む */
+export interface ShopSwipeData {
+    notice: string;
+    items: { url: string; pageTitle: string; face: ShopFaceData }[];
+}
+
+export const SHOP_SWIPE_DATA_URL = '/shop/items.json';

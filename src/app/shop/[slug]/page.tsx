@@ -1,9 +1,9 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import ShopFace, { toShopFaceData } from '@/components/ShopFace';
+import ShopFace from '@/components/ShopFace';
 import ShopSwipe from '@/components/ShopSwipe';
 import { htmlToText } from '@/lib/rooms';
-import { getShopItemBySlug, getShopItems, getShopNotice, shopItemUrl } from '@/lib/shop';
+import { getShopItemBySlug, getShopItems, getShopNotice, shopPageTitle, toShopFaceData } from '@/lib/shop';
 
 export const dynamicParams = false;
 
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
     if (!item) return {};
 
-    const title = item.typeName ? `${item.title} / ${item.typeName}` : item.title;
+    const title = shopPageTitle(item);
     const description = htmlToText(item.descriptionHtml).slice(0, 160) || undefined;
     const url = `/shop/${item.slug}`;
 
@@ -57,17 +57,9 @@ export default async function ShopItemPage({ params }: { params: Promise<Params>
     // 全商品共通の注意書き
     const notice = await getShopNotice();
 
-    // フリックで移る前後の商品。順番は一覧と同じで、端からは反対の端へ回り込む（仕様書 4.3）
-    const items = await getShopItems();
-    const index = items.findIndex((i) => i.slug === item.slug);
-    const neighbor = (offset: number) => {
-        const it = items[(index + offset + items.length) % items.length];
-        return { url: shopItemUrl(it), face: toShopFaceData(it) };
-    };
-    const hasNeighbors = items.length > 1 && index >= 0;
-
+    // スマホでは左右のフリックで前後の商品へ回す（仕様書 4.3）。前後の商品は /shop/items.json から読む
     return (
-        <ShopSwipe prev={hasNeighbors ? neighbor(-1) : null} next={hasNeighbors ? neighbor(1) : null} notice={notice}>
+        <ShopSwipe slug={item.slug}>
             <ShopFace face={toShopFaceData(item)} notice={notice} />
         </ShopSwipe>
     );

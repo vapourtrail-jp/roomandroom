@@ -2342,7 +2342,10 @@ p.shop-lead {
         transform: translateZ(var(--shop-half));
     }
 
-    .shop-swipe__face--side {
+    /* 左右の面（前後の商品）。商品が 2 つだけのときは、同じ商品の面（--both）を回す向きの側に置く */
+    .shop-swipe__face--prev,
+    .shop-swipe__face--next,
+    .shop-swipe__face--both {
         position: absolute;
         top: var(--shop-side-top, 0);
         left: 0;
@@ -2350,28 +2353,39 @@ p.shop-lead {
         visibility: hidden;
     }
 
-    .shop-swipe.is-turning .shop-swipe__face--side {
+    .shop-swipe.is-turning .shop-swipe__face--prev,
+    .shop-swipe.is-turning .shop-swipe__face--next,
+    .shop-swipe.is-turning .shop-swipe__face--both {
         visibility: visible;
     }
 
-    .shop-swipe__face--prev {
+    .shop-swipe__face--prev,
+    .shop-swipe[data-dir="prev"] .shop-swipe__face--both {
         transform: rotateY(-90deg) translateZ(var(--shop-half));
     }
 
-    .shop-swipe__face--next {
+    .shop-swipe__face--next,
+    .shop-swipe[data-dir="next"] .shop-swipe__face--both {
         transform: rotateY(90deg) translateZ(var(--shop-half));
     }
 }
 
-/* 初めて詳細ページを開いたときの、フリックの案内。指は下の画面に通す（フリックしたら消える） */
+/* 初めて詳細ページを開いたときの、フリックの案内。フリックするか、タップすると消える。
+   縦のスクロールは下の画面に通す */
 .shop-swipe-hint {
     position: fixed;
     inset: 0;
     z-index: 10000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     background-color: rgba(255, 255, 255, 0.5);
+    touch-action: pan-y pinch-zoom;
+}
+
+/* アイコンの置き場所。中心を商品画像の中央に合わせる（位置は ShopSwipe.tsx が入れる） */
+.shop-swipe-hint__spot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
     pointer-events: none;
 }
 
