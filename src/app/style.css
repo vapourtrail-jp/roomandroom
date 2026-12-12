@@ -1126,8 +1126,9 @@ a {
 }
 
 
+/* ROOM・TAGS の写真ページ: 左右のボタンをタイトル（room*xxx）のすぐ左右に置く（間は .footer-nav-button--prev / --next の 28px） */
 .footer-title-row {
-    justify-content: space-between;
+    justify-content: center;
 }
 
 /* PC */
