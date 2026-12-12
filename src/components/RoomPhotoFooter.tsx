@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useClientSearchParams } from '@/lib/useClientSearchParams';
+import { useArrowKeyNav } from '@/lib/useArrowKeyNav';
 import { useState, useEffect, useCallback } from 'react';
 
 interface RoomPhotoFooterProps {
@@ -82,6 +83,12 @@ export default function RoomPhotoFooter({
     }, [currentIndex, slug, totalPhotos, nextRoomNo, prevRoomNo, prevRoomTotalPhotos, mounted, searchParams, localAutoplay]);
 
     const { prev: prevPath, next: nextPath } = getPaths();
+
+    // 左右のカーソルキーでも、左右のボタンと同じ先へ移る（自動再生中は ap=1 を引き継ぐ）
+    useArrowKeyNav(
+        () => router.push(prevPath),
+        () => router.push(nextPath)
+    );
 
     const handleAutoNext = useCallback(() => {
         if (localAutoplay && mounted) {
