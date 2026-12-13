@@ -2,6 +2,7 @@
 // 商品は cms（WordPress）に取り込み済みのものを、ビルド時に 1 回だけ読む。
 // フロントとビルドは SUZURI の API を直接呼ばない（API キーは cms にだけある）。
 import { htmlToText } from '@/lib/rooms';
+import { freshUrl } from '@/lib/freshUrl';
 
 export interface ShopColor {
     name: string;
@@ -147,7 +148,7 @@ const FETCH_OPTIONS: RequestInit = {
 };
 
 async function fetchJson<T>(url: string): Promise<T> {
-    const res = await fetch(url, FETCH_OPTIONS);
+    const res = await fetch(freshUrl(url), FETCH_OPTIONS);
     if (!res.ok) {
         // 取得失敗時は空のページを書き出さないよう、ビルドを失敗させる
         throw new Error(`WP API error ${res.status}: ${url}`);

@@ -1,5 +1,6 @@
 // WordPress からのデータ取得を集約するモジュール。
 // output: 'export' のビルド時に 1 回だけ取得し、全ページで共有する。
+import { freshUrl } from '@/lib/freshUrl';
 
 export interface RoomPhoto {
     id: number;
@@ -74,7 +75,7 @@ const FETCH_OPTIONS: RequestInit = {
 };
 
 async function fetchJson<T>(url: string): Promise<T> {
-    const res = await fetch(url, FETCH_OPTIONS);
+    const res = await fetch(freshUrl(url), FETCH_OPTIONS);
     if (!res.ok) {
         // 取得失敗時は空サイトを書き出さないよう、ビルドを失敗させる
         throw new Error(`WP API error ${res.status}: ${url}`);

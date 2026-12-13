@@ -1,6 +1,8 @@
 // TOP の OGP（WP の設定画面「TOP」）。仕様書 docs/top-ogp-spec.md
 // 窓口: GET https://cms.roomandroom.org/w/wp-json/rar/v1/top/settings
 
+import { freshUrl } from '@/lib/freshUrl';
+
 const TOP_SETTINGS_URL = 'https://cms.roomandroom.org/w/wp-json/rar/v1/top/settings';
 
 export type TopOgpCard = 'summary_large_image' | 'summary';
@@ -29,7 +31,7 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
  */
 export async function getTopOgpSettings(): Promise<TopOgpSettings | null> {
     try {
-        const res = await fetch(TOP_SETTINGS_URL, FETCH_OPTIONS);
+        const res = await fetch(freshUrl(TOP_SETTINGS_URL), FETCH_OPTIONS);
         if (!res.ok) return null;
         const json = (await res.json()) as Record<string, unknown>;
         if (!json || typeof json !== 'object') return null;
