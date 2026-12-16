@@ -2381,6 +2381,13 @@ main:has(.shop-swipe.is-turning) {
     visibility: hidden;
 }
 
+/* 回していない間は、裏の面を表の面の高さに収める（長い商品が隣にあると、フッタの下に余白が出るため） */
+.shop-swipe:not(.is-turning) :is(.shop-swipe__face--prev, .shop-swipe__face--next, .shop-swipe__face--both) {
+    top: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
 .shop-swipe.is-turning .shop-swipe__face--prev,
 .shop-swipe.is-turning .shop-swipe__face--next,
 .shop-swipe.is-turning .shop-swipe__face--both {
