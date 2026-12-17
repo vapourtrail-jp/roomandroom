@@ -171,6 +171,19 @@ export function getPosts(): Promise<Post[]> {
     return postsPromise;
 }
 
+/** 固定ページの本文（HTML）。公開中のページが無い・本文が空のときは、空のページを書き出さないようビルドを失敗させる */
+export async function getPageContent(slug: string): Promise<string> {
+    const data = await fetchJson<unknown>(`${WP_API}/pages?slug=${encodeURIComponent(slug)}`);
+    if (!Array.isArray(data)) {
+        throw new Error('WP API returned non-array for pages');
+    }
+    const html = (data as { content?: { rendered?: string } }[])[0]?.content?.rendered?.trim();
+    if (!html) {
+        throw new Error(`WP page not found or empty: ${slug}`);
+    }
+    return html;
+}
+
 /** ブログ記事の URL 要素: /blog/YYYY/MM/DD/NN（NN = その日の公開順、01 始まり） */
 export interface BlogPathParts {
     year: string;
