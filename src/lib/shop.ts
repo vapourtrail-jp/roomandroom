@@ -114,6 +114,8 @@ export interface ShopItem {
     variants: ShopVariants;
     // 「サイトで選べるサイズ」でサイズを絞った商品か
     sizeRestricted: boolean;
+    // このページで選べる組み合わせが、全部在庫切れか（仕様書 3.9）。在庫切れの組み合わせは variants から消えている
+    soldOut: boolean;
     // 詳細ページで、正面の画像のあとに続けて出すアングル（仕様書 3.12）。未選択なら空で、画像は正面の 1 枚だけ
     extraAngles: ShopAngle[];
     // 価格の窓口（SUZURI の代表の組み合わせの現在の価格）で、このページの価格を上書きしてよいか。
@@ -236,12 +238,11 @@ function parseSiteSizes(raw: string | string[] | undefined): string[] {
 
 /**
  * 「サイトで選べるサイズ」の指定があれば、そのサイズで販売中の組み合わせだけに絞る。
- * 指定したサイズがどれも販売中でないときは、絞らない（買えないページにしないため）。
+ * 指定したサイズがどれも販売中でないときは、選べる組み合わせを空にする（在庫切れ。指定外のサイズは出さない）。
  */
 function restrictToSiteSizes(variants: ShopVariants, siteSizes: string[]): ShopVariants {
     if (siteSizes.length === 0) return variants;
     const combos = variants.combos.filter((c) => siteSizes.includes(c.size.toLowerCase()));
-    if (combos.length === 0) return variants;
     return {
         ...variants,
         combos,
@@ -263,21 +264,32 @@ function toShopItem(post: WpShopPost): ShopItem | null {
     if (!acf.suzuri_available || samplePrice === null) return null;
 
     const allVariants = parseVariants(acf.variants);
-    const variants = restrictToSiteSizes(allVariants, parseSiteSizes(acf.site_sizes));
+    const siteSizes = parseSiteSizes(acf.site_sizes);
+    const variants = restrictToSiteSizes(allVariants, siteSizes);
     // サイズを絞った商品か
     const restricted = variants !== allVariants;
 
     // 代表の組み合わせ（SUZURI の一覧に出るもの）。サイズの指定で選べなくなっていたら、選べる最初の組み合わせを代表にする
     const sample = selectionOf(acf.sample_url ?? '');
+    // 在庫切れ: 商品のデータはあるのに、選べる組み合わせが 1 つも残っていない
+    const soldOut = variants.combos.length === 0 && allVariants.urlTemplate !== '';
+    // 在庫切れのときは、代表のサイズがこのページのサイズなら、代表の価格と画像をそのまま使う
     const sampleSelectable =
-        variants.combos.length === 0 ||
-        variants.combos.some((c) => c.size === sample.size && c.color === sample.color);
-    const lead = sampleSelectable ? null : variants.combos[0];
+        variants.combos.length === 0
+            ? siteSizes.length === 0 || siteSizes.includes(sample.size.toLowerCase())
+            : variants.combos.some((c) => c.size === sample.size && c.color === sample.color);
+    const lead = sampleSelectable ? null : variants.combos[0] ?? null;
 
     const price = lead ? lead.priceWithTax : samplePrice;
     const discountedPrice = lead ? lead.discountedPriceWithTax : toNumber(acf.discounted_price_with_tax);
     // 最初に見せる組み合わせ
-    const shown = lead ?? (variants.combos.length > 0 ? sample : null);
+    const shown =
+        lead ??
+        (soldOut
+            ? { color: sample.color, size: sampleSelectable ? sample.size : siteSizes[0] }
+            : variants.combos.length > 0
+              ? sample
+              : null);
     const fallbackImageUrl = (shown && colorImageUrl(variants, shown.color)) || acf.sample_image_url || '';
     // サイズを絞った商品は、絞ったサイズの画像を最初に出す（サイズで絵柄の比率が変わるため）
     const imageUrl =
@@ -286,7 +298,8 @@ function toShopItem(post: WpShopPost): ShopItem | null {
             : lead
               ? fallbackImageUrl
               : acf.sample_image_url ?? '';
-    const suzuriUrl = (lead && variantSuzuriUrl(variants, lead.color, lead.size)) || acf.sample_url || '';
+    const suzuriUrl =
+        (shown && !sampleSelectable && variantSuzuriUrl(variants, shown.color, shown.size)) || acf.sample_url || '';
 
     return {
         slug: post.slug,
@@ -303,6 +316,7 @@ function toShopItem(post: WpShopPost): ShopItem | null {
         noticeHtml: acf.notice ?? '',
         variants,
         sizeRestricted: restricted,
+        soldOut,
         extraAngles: pickExtraAngles(variants, parseNames(acf.site_angles)),
         currentPriceApplies: sampleSelectable,
     };
@@ -368,6 +382,7 @@ export type ShopFaceData = Pick<
     | 'variants'
     | 'currentPriceApplies'
     | 'sizeRestricted'
+    | 'soldOut'
     | 'extraAngles'
     | 'descriptionHtml'
     | 'noticeHtml'
@@ -387,6 +402,7 @@ export function toShopFaceData(item: ShopItem): ShopFaceData {
         variants: { ...item.variants, angles: [] },
         currentPriceApplies: item.currentPriceApplies,
         sizeRestricted: item.sizeRestricted,
+        soldOut: item.soldOut,
         extraAngles: item.extraAngles,
         descriptionHtml: item.descriptionHtml,
         noticeHtml: item.noticeHtml,

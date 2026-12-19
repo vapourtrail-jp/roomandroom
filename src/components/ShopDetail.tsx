@@ -24,6 +24,7 @@ type Props = Pick<
     | "variants"
     | "currentPriceApplies"
     | "sizeRestricted"
+    | "soldOut"
     | "extraAngles"
 > & {
     // 購入ボタンの下に続ける内容（説明・注意書き）
@@ -53,7 +54,11 @@ export default function ShopDetail({ children, ...item }: Props) {
     const radioId = useId();
 
     const sample = useMemo(() => sampleSelection(item.suzuriUrl), [item.suzuriUrl]);
-    const first = combos.find((c) => c.color === sample.color && c.size === sample.size) ?? combos[0];
+    // 在庫切れのときは選べる組み合わせが無いので、代表の色・サイズの画像を出す
+    const first =
+        combos.find((c) => c.color === sample.color && c.size === sample.size) ??
+        combos[0] ??
+        (item.soldOut ? sample : undefined);
 
     const [color, setColor] = useState(first?.color ?? "");
     const [size, setSize] = useState(first?.size ?? "");
@@ -289,16 +294,21 @@ export default function ShopDetail({ children, ...item }: Props) {
                     </h1>
                     <p className="shop-detail__meta">
                         {item.typeName && `${item.typeName} / `}
-                        {available ? (
-                            <ShopPrice priceWithTax={price.priceWithTax} discountedPriceWithTax={price.discountedPriceWithTax} tax />
-                        ) : (
+                        {!available ? (
                             "現在販売していません"
+                        ) : item.soldOut && !item.currentPriceApplies ? (
+                            // 在庫切れで、このページのサイズの価格が分からない（代表が別のサイズ）
+                            "在庫切れ"
+                        ) : (
+                            <ShopPrice priceWithTax={price.priceWithTax} discountedPriceWithTax={price.discountedPriceWithTax} tax />
                         )}
                     </p>
                 </header>
 
                 <div className="content">
                     {available && outdated && <p>価格が更新されています。最新の価格は SUZURI のページでご確認ください。</p>}
+
+                    {available && item.soldOut && <p>ただいま在庫切れ中です</p>}
 
                     {showSingleColor && <p>カラー：{colors[0].displayName}</p>}
 
@@ -342,7 +352,7 @@ export default function ShopDetail({ children, ...item }: Props) {
                         </p>
                     )}
 
-                    {available && (
+                    {available && !item.soldOut && (
                         <p>
                             <a href={buyUrl} className="m-button m-button--primary" target="_blank" rel="noopener noreferrer">
                                 SUZURIで購入する

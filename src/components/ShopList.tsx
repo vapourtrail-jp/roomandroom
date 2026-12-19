@@ -63,7 +63,7 @@ export function ShopPrice({
 
 export type ShopListItem = Pick<
     ShopItem,
-    "slug" | "title" | "priceWithTax" | "discountedPriceWithTax" | "imageUrl" | "fallbackImageUrl" | "currentPriceApplies"
+    "slug" | "title" | "priceWithTax" | "discountedPriceWithTax" | "imageUrl" | "fallbackImageUrl" | "currentPriceApplies" | "soldOut"
 >;
 
 export default function ShopList({ items }: { items: ShopListItem[] }) {
@@ -114,10 +114,16 @@ export default function ShopList({ items }: { items: ShopListItem[] }) {
                         <div className="shop-card__body">
                             <p className="shop-card__title">{item.title}</p>
                             <p className="shop-card__price">
-                                {item.available ? (
-                                    <ShopPrice priceWithTax={item.priceWithTax} discountedPriceWithTax={item.discountedPriceWithTax} tax />
-                                ) : (
+                                {!item.available ? (
                                     "現在販売していません"
+                                ) : item.soldOut && !item.currentPriceApplies ? (
+                                    // 在庫切れで、このページのサイズの価格が分からない（代表が別のサイズ）
+                                    "在庫切れ"
+                                ) : (
+                                    <>
+                                        <ShopPrice priceWithTax={item.priceWithTax} discountedPriceWithTax={item.discountedPriceWithTax} tax />
+                                        {item.soldOut && " 在庫切れ"}
+                                    </>
                                 )}
                             </p>
                         </div>

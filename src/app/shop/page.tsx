@@ -30,6 +30,7 @@ export default async function ShopPage() {
         imageUrl: item.imageUrl,
         fallbackImageUrl: item.fallbackImageUrl,
         currentPriceApplies: item.currentPriceApplies,
+        soldOut: item.soldOut,
     }));
 
     return (
