@@ -116,6 +116,8 @@ export interface ShopItem {
     sizeRestricted: boolean;
     // このページで選べる組み合わせが、全部在庫切れか（仕様書 3.9）。在庫切れの組み合わせは variants から消えている
     soldOut: boolean;
+    // 在庫切れのときに「サイズ：」に出す、このページのサイズ（例「44mm」）。サイズの指定が無い商品と、在庫切れでないときは空文字
+    soldOutSizeLabel: string;
     // 詳細ページで、正面の画像のあとに続けて出すアングル（仕様書 3.12）。未選択なら空で、画像は正面の 1 枚だけ
     extraAngles: ShopAngle[];
     // 価格の窓口（SUZURI の代表の組み合わせの現在の価格）で、このページの価格を上書きしてよいか。
@@ -251,6 +253,14 @@ function restrictToSiteSizes(variants: ShopVariants, siteSizes: string[]): ShopV
     };
 }
 
+/**
+ * 在庫切れのサイズの表示名。cms は販売中のサイズの表示名しか持っていないので、無ければ name から作る（xl → XL、44mm はそのまま）
+ */
+function sizeLabel(variants: ShopVariants, size: string): string {
+    const known = variants.sizes.find((s) => s.name.toLowerCase() === size)?.displayName;
+    return known || (/^\d/.test(size) ? size : size.toUpperCase());
+}
+
 // SUZURI の商品ページ URL は …/{size}/{color} で終わる
 function selectionOf(suzuriUrl: string): { size: string; color: string } {
     const parts = suzuriUrl.split('?')[0].split('/').filter(Boolean);
@@ -317,6 +327,7 @@ function toShopItem(post: WpShopPost): ShopItem | null {
         variants,
         sizeRestricted: restricted,
         soldOut,
+        soldOutSizeLabel: soldOut ? siteSizes.map((s) => sizeLabel(allVariants, s)).join('、') : '',
         extraAngles: pickExtraAngles(variants, parseNames(acf.site_angles)),
         currentPriceApplies: sampleSelectable,
     };
@@ -383,6 +394,7 @@ export type ShopFaceData = Pick<
     | 'currentPriceApplies'
     | 'sizeRestricted'
     | 'soldOut'
+    | 'soldOutSizeLabel'
     | 'extraAngles'
     | 'descriptionHtml'
     | 'noticeHtml'
@@ -403,6 +415,7 @@ export function toShopFaceData(item: ShopItem): ShopFaceData {
         currentPriceApplies: item.currentPriceApplies,
         sizeRestricted: item.sizeRestricted,
         soldOut: item.soldOut,
+        soldOutSizeLabel: item.soldOutSizeLabel,
         extraAngles: item.extraAngles,
         descriptionHtml: item.descriptionHtml,
         noticeHtml: item.noticeHtml,

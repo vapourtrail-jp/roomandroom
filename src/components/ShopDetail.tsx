@@ -25,6 +25,7 @@ type Props = Pick<
     | "currentPriceApplies"
     | "sizeRestricted"
     | "soldOut"
+    | "soldOutSizeLabel"
     | "extraAngles"
 > & {
     // 購入ボタンの下に続ける内容（説明・注意書き）
@@ -300,15 +301,16 @@ export default function ShopDetail({ children, ...item }: Props) {
                             // 在庫切れで、このページのサイズの価格が分からない（代表が別のサイズ）
                             "在庫切れ"
                         ) : (
-                            <ShopPrice priceWithTax={price.priceWithTax} discountedPriceWithTax={price.discountedPriceWithTax} tax />
+                            <>
+                                <ShopPrice priceWithTax={price.priceWithTax} discountedPriceWithTax={price.discountedPriceWithTax} tax />
+                                {item.soldOut && " 在庫切れ"}
+                            </>
                         )}
                     </p>
                 </header>
 
                 <div className="content">
                     {available && outdated && <p>価格が更新されています。最新の価格は SUZURI のページでご確認ください。</p>}
-
-                    {available && item.soldOut && <p>ただいま在庫切れ中です</p>}
 
                     {showSingleColor && <p>カラー：{colors[0].displayName}</p>}
 
@@ -332,6 +334,9 @@ export default function ShopDetail({ children, ...item }: Props) {
                     )}
 
                     {showSingleSize && <p>サイズ：{sizesForColor[0].displayName}</p>}
+
+                    {/* 在庫切れ: 選べるサイズが無いので、このページのサイズの名前だけを出す */}
+                    {item.soldOut && item.soldOutSizeLabel && hasSizeOptions !== false && <p>サイズ：{item.soldOutSizeLabel}</p>}
 
                     {showSizeOptions && (
                         <p>
@@ -357,6 +362,15 @@ export default function ShopDetail({ children, ...item }: Props) {
                             <a href={buyUrl} className="m-button m-button--primary" target="_blank" rel="noopener noreferrer">
                                 SUZURIで購入する
                             </a>
+                        </p>
+                    )}
+
+                    {/* 在庫切れ: 購入ボタンと同じ体裁で、押せないグレーのボタン */}
+                    {available && item.soldOut && (
+                        <p>
+                            <button type="button" className="m-button m-button--soldout" disabled>
+                                ただいま在庫切れ中です
+                            </button>
                         </p>
                     )}
 

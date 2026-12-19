@@ -2282,6 +2282,15 @@ p.shop-lead {
     opacity: 0.8;
 }
 
+/* 在庫切れ（購入ボタンの位置に出す、押せないボタン） */
+.m-button--soldout {
+    background-color: #999999;
+    color: #ffffff;
+    /* button の初期値に戻らないよう、本文と同じ字間にする */
+    letter-spacing: inherit;
+    cursor: default;
+}
+
 /* 詳細の本文（説明・注意書き）のリンクは購入ボタンと同じ青（共通の a { color:#999 } を上書き）。購入ボタンは除く */
 .shop-detail .content a:not(.m-button) {
     display: inline;
