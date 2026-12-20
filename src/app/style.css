@@ -951,7 +951,7 @@ a {
     display: block;
 }
 
-/* 写真がまだ無い部屋: グレーの四角の中央に now / construction */
+/* 写真がまだ無い部屋: グレーの四角の中央に under / construction */
 .room-card__no-image {
     display: flex;
     align-items: center;
