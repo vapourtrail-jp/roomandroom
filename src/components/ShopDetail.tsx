@@ -250,6 +250,27 @@ export default function ShopDetail({ children, ...item }: Props) {
 
     return (
         <article className="shop-detail">
+            <header className="shop-detail__header">
+                {/* tabIndex: PC で前後の商品に移ったとき、ここにフォーカスを移す（ShopSwipe.tsx） */}
+                <h1 className="shop-detail__title" tabIndex={-1}>
+                    {item.title}
+                </h1>
+                <p className="shop-detail__meta">
+                    {item.typeName && `${item.typeName} / `}
+                    {!available ? (
+                        "現在販売していません"
+                    ) : item.soldOut && !item.currentPriceApplies ? (
+                        // 在庫切れで、このページのサイズの価格が分からない（代表が別のサイズ）
+                        "在庫切れ"
+                    ) : (
+                        <>
+                            <ShopPrice priceWithTax={price.priceWithTax} discountedPriceWithTax={price.discountedPriceWithTax} tax />
+                            {item.soldOut && " 在庫切れ"}
+                        </>
+                    )}
+                </p>
+            </header>
+
             <div className="shop-detail__media">
                 <img
                     ref={imageRef}
@@ -288,27 +309,6 @@ export default function ShopDetail({ children, ...item }: Props) {
             )}
 
             <div className="shop-detail__body">
-                <header className="shop-detail__header">
-                    {/* tabIndex: PC で前後の商品に移ったとき、ここにフォーカスを移す（ShopSwipe.tsx） */}
-                    <h1 className="shop-detail__title" tabIndex={-1}>
-                        {item.title}
-                    </h1>
-                    <p className="shop-detail__meta">
-                        {item.typeName && `${item.typeName} / `}
-                        {!available ? (
-                            "現在販売していません"
-                        ) : item.soldOut && !item.currentPriceApplies ? (
-                            // 在庫切れで、このページのサイズの価格が分からない（代表が別のサイズ）
-                            "在庫切れ"
-                        ) : (
-                            <>
-                                <ShopPrice priceWithTax={price.priceWithTax} discountedPriceWithTax={price.discountedPriceWithTax} tax />
-                                {item.soldOut && " 在庫切れ"}
-                            </>
-                        )}
-                    </p>
-                </header>
-
                 <div className="content">
                     {available && outdated && <p>価格が更新されています。最新の価格は SUZURI のページでご確認ください。</p>}
 
@@ -375,7 +375,8 @@ export default function ShopDetail({ children, ...item }: Props) {
                     )}
 
                     {children}
-                </div>            </div>
+                </div>
+            </div>
         </article>
     );
 }
