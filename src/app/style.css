@@ -944,6 +944,11 @@ a {
     overflow: hidden;
 }
 
+/* ROOMS 一覧だけ角丸にする（TAGS も同じ枠を使っている） */
+.p-rooms .room-card__thumbnail {
+    border-radius: 3px;
+}
+
 .room-card__image {
     width: 100%;
     height: 100%;
