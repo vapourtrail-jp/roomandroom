@@ -772,6 +772,19 @@ a {
     /* flex縮小用 */
 }
 
+/* 写真がまだ無い部屋の写真ページ: 写真の枠の中央に文を出す */
+.room-photo-page__construction {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #333;
+    font-size: 15px;
+    line-height: 1.8;
+    text-align: center;
+}
+
 /* フッター内のタイトル行レイアウト */
 .footer-title-row {
     display: flex;
@@ -936,6 +949,21 @@ a {
     height: 100%;
     object-fit: cover;
     display: block;
+}
+
+/* 写真がまだ無い部屋: グレーの四角の中央に now / construction */
+.room-card__no-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    background: #eee;
+    color: #666;
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: 0;
+    text-align: center;
 }
 
 /* テキストエリア */

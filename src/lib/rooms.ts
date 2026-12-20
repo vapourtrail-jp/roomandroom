@@ -83,6 +83,18 @@ async function fetchJson<T>(url: string): Promise<T> {
     return res.json() as Promise<T>;
 }
 
+/** room_no が空の部屋は、タイトル（room*052）の数字を部屋番号にする。どちらからも取れなければ URL を作れないので null */
+function withRoomNo(room: Room): Room | null {
+    const acf = (room.acf || {}) as Room['acf'];
+    if (acf.room_no) return room;
+    const no = room.title?.rendered?.match(/\d+/)?.[0];
+    if (!no) {
+        console.warn(`部屋番号が無いので出しません: id ${room.id}`);
+        return null;
+    }
+    return { ...room, acf: { ...acf, room_no: no } };
+}
+
 function roomNoOf(room: Room): number {
     return parseInt(room.acf?.room_no || '0', 10);
 }
@@ -98,7 +110,8 @@ export function getAllRooms(): Promise<Room[]> {
                 if (!Array.isArray(data)) {
                     throw new Error('WP API returned non-array for rooms');
                 }
-                return (data as Room[]).sort((a, b) => roomNoOf(a) - roomNoOf(b));
+                const rooms = (data as Room[]).map(withRoomNo).filter((r): r is Room => r !== null);
+                return rooms.sort((a, b) => roomNoOf(a) - roomNoOf(b));
             })
             .catch((err) => {
                 roomsPromise = null;
@@ -113,6 +126,17 @@ export function photoUrlOf(item: RoomPhotoItem | undefined): string {
     if (!item) return '';
     const photo = item.room_photo;
     return (typeof photo === 'object' && photo?.url) || '';
+}
+
+/** 写真が 1 枚でもあるか。無い部屋は工事中として出す */
+export function hasPhotos(room: Room): boolean {
+    const photos = room.acf?.room_photos;
+    return Array.isArray(photos) && photos.some((item) => photoUrlOf(item) !== '');
+}
+
+/** 写真ページの枚数。写真が無い部屋は、工事中のページ 1 枚だけにする */
+export function photoPageCount(room: Room): number {
+    return hasPhotos(room) ? room.acf.room_photos.length : 1;
 }
 
 /** タグ文字列を配列にする（区切りはカンマまたは空白） */

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ZoomableImage from '@/components/ZoomableImage';
 import LocalPhotoContainer from '@/components/LocalPhotoContainer';
-import { getAllRooms, padIndex, photoUrlOf, thumbnailPhotoOf } from '@/lib/rooms';
+import { getAllRooms, hasPhotos, padIndex, photoPageCount, photoUrlOf, thumbnailPhotoOf } from '@/lib/rooms';
 
 // ビルド時に全部屋 × 全写真（00 = PROFILE を含む）を書き出す
 export const dynamicParams = false;
@@ -11,7 +11,7 @@ export async function generateStaticParams() {
     const rooms = await getAllRooms();
     const params: { slug: string; photoIndex: string }[] = [];
     for (const room of rooms) {
-        const total = room.acf.room_photos?.length || 0;
+        const total = photoPageCount(room);
         for (let i = 0; i <= total; i++) {
             params.push({ slug: room.acf.room_no, photoIndex: padIndex(i) });
         }
@@ -90,6 +90,12 @@ export default async function RoomPhotoPage({ params }: { params: Promise<{ slug
                     </div>
                 ) : (
                     <>
+                        {!hasPhotos(room) && (
+                            <div className="room-photo-page__construction">
+                                <p>sorry, under construction.<br />coming soon.</p>
+                                {currentPhotoItem?.caption && <p className="photo-caption">{currentPhotoItem.caption}</p>}
+                            </div>
+                        )}
                         {currentPhotoUrl && (
                             <ZoomableImage
                                 src={currentPhotoUrl}
@@ -97,7 +103,7 @@ export default async function RoomPhotoPage({ params }: { params: Promise<{ slug
                                 className="main-photo"
                             />
                         )}
-                        {currentPhotoItem?.caption && <p className="photo-caption">{currentPhotoItem.caption}</p>}
+                        {hasPhotos(room) && currentPhotoItem?.caption && <p className="photo-caption">{currentPhotoItem.caption}</p>}
                     </>
                 )}
             </LocalPhotoContainer>

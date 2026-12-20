@@ -14,6 +14,10 @@ interface RoomPhotoFooterProps {
     nextRoomNo: string | null;
     prevRoomNo: string | null;
     prevRoomTotalPhotos: number;
+    // 自動再生中の移り先（写真の無い部屋を飛ばした前後の部屋）
+    autoNextRoomNo: string | null;
+    autoPrevRoomNo: string | null;
+    autoPrevRoomTotalPhotos: number;
 }
 
 export default function RoomPhotoFooter({
@@ -23,7 +27,10 @@ export default function RoomPhotoFooter({
     totalPhotos,
     nextRoomNo,
     prevRoomNo,
-    prevRoomTotalPhotos
+    prevRoomTotalPhotos,
+    autoNextRoomNo,
+    autoPrevRoomNo,
+    autoPrevRoomTotalPhotos
 }: RoomPhotoFooterProps) {
     const params = useParams();
     const router = useRouter();
@@ -59,28 +66,33 @@ export default function RoomPhotoFooter({
         const queryString = currentParams.toString();
         const query = (mounted && queryString) ? `?${queryString}` : '';
 
+        // 自動再生中は、写真の無い部屋を飛ばす
+        const toPrevRoomNo = localAutoplay ? autoPrevRoomNo : prevRoomNo;
+        const toPrevRoomTotal = localAutoplay ? autoPrevRoomTotalPhotos : prevRoomTotalPhotos;
+        const toNextRoomNo = localAutoplay ? autoNextRoomNo : nextRoomNo;
+
         let prev = '/rooms';
         let next = '/rooms';
 
         // Prev
         if (currentIndex > 1) {
             prev = `/rooms/${slug}/${padIndexLocal(currentIndex - 1)}`;
-        } else if (prevRoomNo) {
-            prev = `/rooms/${prevRoomNo}/${padIndexLocal(prevRoomTotalPhotos)}`;
+        } else if (toPrevRoomNo) {
+            prev = `/rooms/${toPrevRoomNo}/${padIndexLocal(toPrevRoomTotal)}`;
         }
 
         // Next
         if (currentIndex < totalPhotos) {
             next = `/rooms/${slug}/${padIndexLocal(currentIndex + 1)}`;
-        } else if (nextRoomNo) {
-            next = `/rooms/${nextRoomNo}/01`;
+        } else if (toNextRoomNo) {
+            next = `/rooms/${toNextRoomNo}/01`;
         }
 
         return {
             prev: (prev === '/rooms' || !mounted) ? prev : `${prev}${query}`,
             next: (next === '/rooms' || !mounted) ? next : `${next}${query}`
         };
-    }, [currentIndex, slug, totalPhotos, nextRoomNo, prevRoomNo, prevRoomTotalPhotos, mounted, searchParams, localAutoplay]);
+    }, [currentIndex, slug, totalPhotos, nextRoomNo, prevRoomNo, prevRoomTotalPhotos, autoNextRoomNo, autoPrevRoomNo, autoPrevRoomTotalPhotos, mounted, searchParams, localAutoplay]);
 
     const { prev: prevPath, next: nextPath } = getPaths();
 

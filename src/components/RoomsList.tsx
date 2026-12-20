@@ -108,7 +108,7 @@ export default function RoomsList({ rooms, basePath = '/rooms' }: RoomsListProps
                                     {room.thumbnailUrl ? (
                                         <WobblyThumbnail src={room.thumbnailUrl} alt={room.roomNo} uid={`room-${room.id}`} initialDelay={index * 0.1} waveIndex={index} onLoaded={() => markLoaded(room.id)} />
                                     ) : (
-                                        <div ref={() => markLoaded(room.id)} className="room-card__no-image" style={{ height: '80px', width: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#eee', color: '#999' }}>NO IMAGE</div>
+                                        <div ref={() => markLoaded(room.id)} className="room-card__no-image"><span>now<br />construction</span></div>
                                     )}
                                 </div>
                                 <div className="room-card__body">
