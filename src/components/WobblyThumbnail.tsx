@@ -1,11 +1,12 @@
 'use client';
 
-import { useId, useEffect, useRef, useState } from 'react';
+import { useId, useEffect, useRef, useState, type ReactNode } from 'react';
 import anime from 'animejs';
 
 interface WobblyThumbnailProps {
-    src: string;
-    alt: string;
+    src?: string;
+    alt?: string;
+    children?: ReactNode; // 画像の代わりに出す中身（写真がまだ無い部屋）。渡すと src は使わない
     uid: string;
     initialDelay?: number;
     onLoaded?: () => void; // 画像の読み込みが終わった（失敗も含む）ときに 1 回呼ぶ
@@ -22,7 +23,7 @@ const WAVE = {
     wobbleScale: 1.2, // ゆれの大きさ（ロールオーバー時と同じ）
 };
 
-export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoaded, waveIndex }: WobblyThumbnailProps) {
+export default function WobblyThumbnail({ src, alt = '', children, uid, initialDelay = 0, onLoaded, waveIndex }: WobblyThumbnailProps) {
     const pathRef = useRef<SVGPathElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const imgRef = useRef<HTMLImageElement>(null);
@@ -36,7 +37,8 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
 
     // キャッシュ済み等で、イベントが付く前に読み込みが終わっている場合にも通知する
     useEffect(() => {
-        if (imgRef.current?.complete) notifyLoaded();
+        // 画像が無いときは、読み込むものが無いのですぐ通知する
+        if (!imgRef.current || imgRef.current.complete) notifyLoaded();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     const id = uid.replace(/[^a-zA-Z0-9]/g, '-');
@@ -269,21 +271,34 @@ export default function WobblyThumbnail({ src, alt, uid, initialDelay = 0, onLoa
                     </clipPath>
                 </defs>
             </svg>
-            <img
-                ref={imgRef}
-                src={src}
-                alt={alt}
-                onLoad={notifyLoaded}
-                onError={notifyLoaded}
-                style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    clipPath: `url(#wobble-${id})`,
-                    WebkitClipPath: `url(#wobble-${id})`,
-                    display: 'block'
-                }}
-            />
+            {children ? (
+                <div
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        clipPath: `url(#wobble-${id})`,
+                        WebkitClipPath: `url(#wobble-${id})`
+                    }}
+                >
+                    {children}
+                </div>
+            ) : (
+                <img
+                    ref={imgRef}
+                    src={src}
+                    alt={alt}
+                    onLoad={notifyLoaded}
+                    onError={notifyLoaded}
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        clipPath: `url(#wobble-${id})`,
+                        WebkitClipPath: `url(#wobble-${id})`,
+                        display: 'block'
+                    }}
+                />
+            )}
         </div>
     );
 }
