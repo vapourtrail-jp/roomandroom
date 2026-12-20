@@ -2211,18 +2211,15 @@ p.shop-lead {
     color: #999;
 }
 
-/* 画像の下のまとまり（選択肢・購入ボタン・説明）。説明の長さで幅が変わらないよう、全商品 800px に揃えて中央に置く */
+/* 画像以外のまとまり。説明の長さで幅が変わらないよう、全商品 800px に揃えて中央に置く */
 .shop-detail__body {
     width: 800px;
     max-width: 100%;
     margin: 0 auto;
 }
 
-/* 商品名と価格。画像の上に置く。左端は下のまとまり（.shop-detail__body）と揃える */
 .shop-detail__header {
-    width: 800px;
-    max-width: 100%;
-    margin: 0 auto 42px;
+    margin-bottom: 42px;
 }
 
 .shop-detail__title {
